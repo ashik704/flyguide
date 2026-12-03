@@ -1,0 +1,122 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import DestinationCard from '../../components/DestinationCard.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import WorldSkyline from '../../components/WorldSkyline.astro';
+import { destinations, regionLabels, type Region } from '../../data/destinations';
+
+const regions: { key: Region; title: string; text: string }[] = [
+  { key: 'international', title: 'International holidays', text: 'Short flights from Kerala to beaches, cities and ancient sites.' },
+  { key: 'india', title: 'Across India', text: 'Heritage routes, desert palaces and beaches, by flight, train or road.' },
+  { key: 'kerala', title: 'Kerala', text: 'Hill stations and backwaters, close to home.' },
+];
+
+const site = Astro.site ?? new URL(Astro.url.origin);
+const itemList = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Destinations by Fly Guide Travel and Tours',
+  itemListElement: destinations.map((d, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: d.name,
+    url: new URL(`/destinations/${d.slug}/`, site).href,
+  })),
+};
+const breadcrumbs = [{ name: 'Destinations', path: '/destinations/' }];
+---
+
+<Base
+  title="Tour Destinations from Kerala"
+  description="Holidays planned by Fly Guide Travel and Tours, Thrissur: Malaysia, Thailand, Egypt, Maldives, Delhi, Agra, Varanasi, Rajasthan, Goa, Munnar, Wayanad and Kumarakom."
+  breadcrumbs={breadcrumbs}
+  jsonLd={itemList}
+>
+  <PageHero
+    title="Where our travellers go"
+    lead="These are the trips our travellers have taken recently. Want somewhere else? Ask us; we plan trips to other places too."
+    breadcrumbs={breadcrumbs}
+  />
+
+  <nav class="region-nav container" aria-label="Destination regions">
+    {
+      regions.map((r) => (
+        <a href={`#${r.key}`} data-region={r.key}>
+          <span class="region-tag">{regionLabels[r.key]}</span>
+        </a>
+      ))
+    }
+  </nav>
+
+  {
+    regions.map((r, i) => (
+      <section class:list={['section', 'region', { 'section--cloud': i % 2 === 1 }]} id={r.key}>
+        <div class="container">
+          <div class="section-head">
+            <h2>{r.title}</h2>
+            <p>{r.text}</p>
+          </div>
+          <div class="dest-grid">
+            {destinations
+              .filter((d) => d.region === r.key)
+              .map((d) => (
+                <div data-s3d="rise">
+                  <DestinationCard destination={d} />
+                </div>
+              ))}
+          </div>
+        </div>
+      </section>
+    ))
+  }
+
+  <CtaBand title="Somewhere else in mind?" text="Tell us the place, your dates and how many are travelling. We will plan it." />
+
+  <!-- landmarks of the places we plan trips to, sliding along the bottom of the screen as you scroll -->
+  <WorldSkyline />
+</Base>
+
+<style>
+  .region-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 28px;
+  }
+
+  /* white pills, so the orange and green region names stay easy to read on the blue sky */
+  .region-nav a {
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1.5px solid var(--line);
+    background: var(--paper);
+    text-decoration: none;
+  }
+
+  .region-nav a:hover {
+    border-color: var(--region-color);
+  }
+
+  .region {
+    padding-top: clamp(40px, 6vw, 72px);
+  }
+
+  .dest-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(16px, 2.4vw, 28px);
+  }
+
+  @media (max-width: 1000px) {
+    .dest-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 600px) {
+    .dest-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

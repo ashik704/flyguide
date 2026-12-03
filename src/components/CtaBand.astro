@@ -1,0 +1,90 @@
+---
+import Icon from './Icon.astro';
+import { business, whatsappLink } from '../config/site';
+
+interface Props {
+  title?: string;
+  text?: string;
+  message?: string;
+}
+
+const {
+  title = 'Tell us where you want to go',
+  text = 'Send your dates and number of travellers, and we will reply with fares and options.',
+  message = 'Hi Fly Guide, I would like to plan a trip.',
+} = Astro.props;
+---
+
+<section class="cta-band">
+  <span class="aurora" aria-hidden="true"></span>
+  <div class="container cta-inner">
+    <div>
+      <h2>{title}</h2>
+      <p>{text}</p>
+    </div>
+    <div class="cta-actions">
+      <a class="btn" href={whatsappLink(message)} target="_blank" rel="noopener">
+        <Icon name="whatsapp" />
+        WhatsApp {business.phones[0].display}
+      </a>
+      <a class="btn btn--on-night" href={`tel:${business.phones[1].tel}`}>
+        <Icon name="phone" />
+        Call {business.phones[1].display}
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cta-band {
+    position: relative;
+    overflow: hidden;
+    background: var(--grad-night) var(--night-2);
+    color: var(--on-night);
+    padding-block: clamp(56px, 8vw, 96px);
+  }
+
+  .cta-band::before {
+    content: '';
+    position: absolute;
+    right: -10%;
+    top: -60%;
+    width: 60%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1.5px dashed rgb(var(--orange-rgb) / 0.4);
+    pointer-events: none;
+  }
+
+  .cta-inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 28px 48px;
+    align-items: center;
+  }
+
+  h2 {
+    font-size: var(--step-4);
+    color: #fff;
+  }
+
+  p {
+    margin-top: 12px;
+    font-size: var(--step-1);
+    color: var(--on-night-muted);
+    max-width: 40rem;
+  }
+
+  .cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  @media (max-width: 860px) {
+    .cta-inner {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,140 @@
+---
+// Google Map that only loads when the visitor asks for it (keeps pages fast).
+import Icon from './Icon.astro';
+import { business, fullAddress, mapsEmbedUrl, mapsUrl } from '../config/site';
+---
+
+<div class="map" data-map data-src={mapsEmbedUrl}>
+  <div class="map-placeholder">
+    <svg class="map-grid" viewBox="0 0 400 260" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <pattern id="map-dots" width="16" height="16" patternUnits="userSpaceOnUse">
+          <circle cx="2" cy="2" r="1.4" fill="currentColor"></circle>
+        </pattern>
+      </defs>
+      <rect width="400" height="260" fill="url(#map-dots)"></rect>
+      <path d="M-10 190 C 80 150, 140 210, 230 150 S 360 90, 420 120" class="road"></path>
+      <path d="M120 -10 C 150 80, 170 140, 160 280" class="road thin"></path>
+    </svg>
+    <div class="map-pin">
+      <Icon name="pin" size={30} />
+    </div>
+    <div class="map-info">
+      <p class="map-name">{business.address.building}</p>
+      <p>{fullAddress}</p>
+      <div class="map-actions">
+        <button class="btn btn--navy btn--small" type="button" data-map-load>
+          <Icon name="map" />
+          Show map
+        </button>
+        <a class="btn btn--outline btn--small" href={mapsUrl} target="_blank" rel="noopener">Get directions</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .map {
+    position: relative;
+    min-height: 340px;
+    border-radius: var(--r-l);
+    overflow: hidden;
+    background: var(--cloud);
+    border: 1px solid var(--line);
+  }
+
+  .map-placeholder {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: end start;
+  }
+
+  .map-grid {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: rgb(var(--navy-rgb) / 0.18);
+  }
+
+  .road {
+    fill: none;
+    stroke: rgb(var(--orange-rgb) / 0.45);
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+
+  .road.thin {
+    stroke: rgb(var(--navy-rgb) / 0.22);
+    stroke-width: 4;
+  }
+
+  .map-pin {
+    position: absolute;
+    left: 50%;
+    top: 34%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--orange);
+    color: var(--on-orange);
+    box-shadow: 0 0 0 10px rgb(var(--orange-rgb) / 0.18);
+  }
+
+  .map-info {
+    position: relative;
+    margin: 16px;
+    padding: 18px 20px;
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: var(--r-m);
+    box-shadow: var(--shadow-lift);
+    max-width: 420px;
+  }
+
+  .map-name {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: var(--step-1);
+  }
+
+  .map-info p:not(.map-name) {
+    color: var(--muted);
+    font-size: 0.9375rem;
+    margin-top: 2px;
+  }
+
+  .map-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .map :global(iframe) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-map]').forEach((map) => {
+    const button = map.querySelector('[data-map-load]');
+    button?.addEventListener('click', () => {
+      const iframe = document.createElement('iframe');
+      iframe.src = map.dataset.src as string;
+      iframe.title = 'Map showing the Fly Guide Travel and Tours office in Pazhayannur, Thrissur';
+      iframe.loading = 'lazy';
+      iframe.referrerPolicy = 'no-referrer-when-downgrade';
+      iframe.allowFullscreen = true;
+      map.appendChild(iframe);
+      iframe.focus();
+    });
+  });
+</script>

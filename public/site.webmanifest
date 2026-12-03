@@ -1,0 +1,14 @@
+{
+  "name": "Fly Guide Travel and Tours",
+  "short_name": "Fly Guide",
+  "description": "Flight tickets and holiday packages from Pazhayannur, Thrissur, Kerala",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#13123f",
+  "theme_color": "#13123f",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

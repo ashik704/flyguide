@@ -1,0 +1,93 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  faqs: { q: string; a: string }[];
+  /** Output FAQPage structured data (only once per page) */
+  schema?: boolean;
+  headingLevel?: 'h3' | 'h4';
+}
+
+const { faqs, schema = true, headingLevel = 'h3' } = Astro.props;
+const Heading = headingLevel;
+
+const data = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+const json = JSON.stringify(data).replace(/</g, '\\u003c');
+---
+
+<div class="faq">
+  {
+    faqs.map((f, i) => (
+      <details class="faq-item" open={i === 0}>
+        <summary>
+          <Heading class="faq-q">{f.q}</Heading>
+          <Icon name="chevron-down" class="faq-icon" />
+        </summary>
+        <div class="faq-a">
+          <p>{f.a}</p>
+        </div>
+      </details>
+    ))
+  }
+</div>
+{schema && <script is:inline type="application/ld+json" set:html={json} />}
+
+<style>
+  .faq {
+    border-top: 1px solid var(--line);
+  }
+
+  .faq-item {
+    border-bottom: 1px solid var(--line);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 22px 4px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .faq-q {
+    font-family: var(--font-body);
+    font-size: var(--step-1);
+    font-weight: 650;
+    letter-spacing: -0.005em;
+    line-height: 1.35;
+  }
+
+  summary :global(.faq-icon) {
+    flex: none;
+    color: var(--navy);
+    transition: transform 0.25s ease;
+  }
+
+  details[open] :global(.faq-icon) {
+    transform: rotate(180deg);
+  }
+
+  summary:hover .faq-q {
+    color: var(--navy);
+  }
+
+  .faq-a {
+    padding: 0 4px 24px;
+    max-width: 68ch;
+    color: var(--muted);
+  }
+</style>

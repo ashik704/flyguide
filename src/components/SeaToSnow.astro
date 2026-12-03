@@ -1,0 +1,627 @@
+---
+// "From the sea to the snow": an illustrated sunset panorama for the home page, from
+// island beaches through Kerala backwaters and tea hills to snow peaks.
+//   - Scroll: the panorama pans from the sea to the mountains, the sun sets, a plane flies over.
+//   - Mouse: the layers shift by depth.
+//   - Places are links to their itineraries.
+// The world keeps a 16:7 shape, so the drawing (viewBox 1600 x 700) and the HTML place markers
+// line up at every screen size. Motion stops when the section is off screen, and with
+// reduced motion it becomes a still panorama you can swipe sideways.
+import { itineraries, itineraryUrl } from '../data/itineraries';
+
+const trip = (slug: string) => {
+  const it = itineraries.find((x) => x.slug === slug);
+  if (!it) throw new Error(`SeaToSnow: no itinerary "${slug}"`);
+  return it;
+};
+// x and y are positions in the 1600 x 700 drawing
+const spots = [
+  { layer: 'water', x: 238, y: 486, label: 'Lakshadweep', note: 'Islands and lagoons', it: trip('lakshadweep') },
+  { layer: 'water', x: 600, y: 520, label: 'Kerala', note: 'Backwaters and tea hills', it: trip('explore-kerala') },
+  { layer: 'far', x: 1232, y: 262, label: 'Kashmir', note: 'Meadows and snow', it: trip('kashmir'), side: 'w' },
+  { layer: 'far', x: 1398, y: 312, label: 'Swiss Alps', note: 'Europe tour', it: trip('europe'), side: 'w' },
+];
+const pos = (s: { x: number; y: number }) => `left:${((s.x / 1600) * 100).toFixed(2)}%;top:${((s.y / 700) * 100).toFixed(2)}%`;
+const spotsIn = (layer: string) => spots.map((s, i) => ({ ...s, i })).filter((s) => s.layer === layer);
+
+// Sun reflection on the water
+const glints = Array.from({ length: 13 }, (_, i) => ({ y: 530 + i * 9, w: 96 - i * 6.5, dx: (i % 2 ? 1 : -1) * (i * 1.5) }));
+---
+
+<section class="scape" data-scape aria-labelledby="scape-title">
+  <div class="scape-stage" data-stage>
+  <div class="scape-view" data-scape-view>
+    <div class="scape-world" data-world>
+      <!-- Far: haze ridge, sun, snow peaks -->
+      <div class="scape-layer" data-depth="0.25">
+        <svg viewBox="0 0 1600 700" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <defs>
+            <radialGradient id="sts-sun-glow">
+              <stop offset="0" stop-color="#ffe7bf" stop-opacity="0.95" />
+              <stop offset="0.35" stop-color="#ffc98a" stop-opacity="0.55" />
+              <stop offset="1" stop-color="#ff9a62" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="sts-peaks" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#9aa0d8" />
+              <stop offset="1" stop-color="#5b5fa8" />
+            </linearGradient>
+          </defs>
+          <g class="scape-sun" data-sun>
+            <circle class="scape-glow" cx="760" cy="420" r="200" fill="url(#sts-sun-glow)" />
+            <circle cx="760" cy="420" r="46" fill="#fff1d6" />
+          </g>
+          <path
+            fill="#c4c6ea"
+            opacity="0.55"
+            d="M640 520 L720 452 L780 470 L860 410 L930 446 L1010 392 L1090 430 L1170 380 L1260 424 L1330 372 L1420 410 L1500 360 L1600 396 L1600 520 Z"
+          />
+          <path
+            fill="url(#sts-peaks)"
+            d="M800 520 L905 418 L960 444 L1075 318 L1140 386 L1232 262 L1318 372 L1398 312 L1470 392 L1530 346 L1600 384 L1600 520 Z"
+          />
+          <g fill="#f3f2ff">
+            <path d="M1232 262 L1262 304 L1248 298 L1238 312 L1226 296 L1212 304 L1222 278 Z" />
+            <path d="M1075 318 L1100 346 L1088 342 L1080 352 L1068 340 L1056 346 Z" />
+            <path d="M1398 312 L1424 344 L1410 340 L1400 350 L1390 338 L1376 344 Z" />
+            <path d="M1530 346 L1548 366 L1538 363 L1530 371 L1522 362 L1512 366 Z" />
+          </g>
+        </svg>
+        {
+          spotsIn('far').map((s) => (
+            <a class="scape-spot" href={itineraryUrl(s.it)} style={`${pos(s)};--i:${s.i}`} data-side={s.side ?? 'e'}>
+              <i aria-hidden="true" />
+              <span>
+                <strong>{s.label}</strong>
+                <small>
+                  {s.note}, {s.it.days} days
+                </small>
+              </span>
+            </a>
+          ))
+        }
+      </div>
+
+      <!-- Clouds and birds -->
+      <div class="scape-layer" data-depth="0.4">
+        <svg viewBox="0 0 1600 700" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <g class="scape-cloud scape-cloud--a" fill="#ffcfae" opacity="0.5">
+            <ellipse cx="520" cy="330" rx="96" ry="16" />
+            <ellipse cx="575" cy="318" rx="58" ry="18" />
+            <ellipse cx="470" cy="322" rx="44" ry="12" />
+          </g>
+          <g class="scape-cloud scape-cloud--b" fill="#ffc9a2" opacity="0.42">
+            <ellipse cx="960" cy="300" rx="120" ry="16" />
+            <ellipse cx="1015" cy="288" rx="70" ry="18" />
+          </g>
+          <g class="scape-cloud scape-cloud--c" fill="#ffd8bd" opacity="0.38">
+            <ellipse cx="1330" cy="210" rx="80" ry="14" />
+            <ellipse cx="1380" cy="200" rx="50" ry="14" />
+          </g>
+          <g class="scape-birds" fill="none" stroke="#1c1650" stroke-width="2.4" stroke-linecap="round">
+            <path class="scape-bird" d="M700 300 q 8 -8 16 0 q 8 -8 16 0" />
+            <path class="scape-bird" d="M740 284 q 6 -6 12 0 q 6 -6 12 0" />
+            <path class="scape-bird" d="M676 318 q 6 -6 12 0 q 6 -6 12 0" />
+          </g>
+        </svg>
+      </div>
+
+      <!-- Middle: tea hills -->
+      <div class="scape-layer" data-depth="0.55">
+        <svg viewBox="0 0 1600 700" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <defs>
+            <clipPath id="sts-hills">
+              <path
+                d="M360 524 C470 440 590 428 690 474 C780 412 900 404 1000 462 C1070 430 1140 446 1220 524 Z"
+              />
+            </clipPath>
+          </defs>
+          <path
+            fill="#3f7d68"
+            d="M360 524 C470 440 590 428 690 474 C780 412 900 404 1000 462 C1070 430 1140 446 1220 524 Z"
+          />
+          <g clip-path="url(#sts-hills)" fill="none" stroke="#5f9c80" stroke-width="3" opacity="0.8">
+            <path d="M380 500 C480 440 600 436 700 480 C790 424 900 420 1000 474 C1070 446 1140 460 1210 520" />
+            <path d="M380 516 C480 458 600 454 700 498 C790 442 900 438 1000 492 C1070 464 1140 478 1210 538" />
+            <path d="M380 484 C480 424 600 420 700 462 C790 406 900 402 1000 456 C1070 428 1140 442 1210 502" />
+            <path d="M380 468 C480 408 600 404 700 446 C790 390 900 386 1000 440 C1070 412 1140 426 1210 486" />
+            <path d="M380 452 C480 392 600 388 700 430 C790 374 900 370 1000 424" />
+          </g>
+          <path fill="#2f6658" d="M1080 524 C1160 470 1260 456 1360 486 C1440 466 1530 470 1600 488 L1600 524 Z" />
+        </svg>
+      </div>
+
+      <!-- Water: sea and backwaters, island, houseboat -->
+      <div class="scape-layer" data-depth="0.75">
+        <svg viewBox="0 0 1600 700" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="sts-water" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#5866b8" />
+              <stop offset="0.12" stop-color="#3a4597" />
+              <stop offset="1" stop-color="#1a1d5c" />
+            </linearGradient>
+          </defs>
+          <rect x="0" y="520" width="1600" height="240" fill="url(#sts-water)" />
+          <rect x="0" y="520" width="1600" height="3" fill="#f3b27a" opacity="0.55" />
+          <g fill="#ffd9a6">
+            {glints.map((g) => <rect class="scape-glint" x={760 - g.w / 2 + g.dx} y={g.y} width={g.w} height="2.4" rx="1.2" />)}
+          </g>
+          <g class="scape-waves" fill="none" stroke="#bcc3f5" stroke-linecap="round">
+            <path class="scape-wave scape-wave--1" d="M0 560 H1600" stroke-width="2" stroke-dasharray="22 34" opacity="0.35" />
+            <path class="scape-wave scape-wave--2" d="M0 600 H1600" stroke-width="2.4" stroke-dasharray="30 46" opacity="0.3" />
+            <path class="scape-wave scape-wave--3" d="M0 648 H1600" stroke-width="3" stroke-dasharray="40 60" opacity="0.25" />
+          </g>
+          <!-- Island with palms (Lakshadweep) -->
+          <path fill="#e3b985" d="M128 524 Q 238 492 352 524 Z" />
+          <g fill="none" stroke="#150f3e" stroke-linecap="round">
+            <g class="scape-sway" style="--t: translate(212px, 516px)">
+              <path d="M0 0 C4 -34 12 -62 26 -92" stroke-width="6" />
+              <path d="M26 -92 C8 -100 -12 -96 -30 -80" stroke-width="4.5" />
+              <path d="M26 -92 C18 -112 0 -116 -16 -114" stroke-width="4.5" />
+              <path d="M26 -92 C38 -114 56 -116 72 -106" stroke-width="4.5" />
+              <path d="M26 -92 C48 -98 68 -90 80 -74" stroke-width="4.5" />
+              <path d="M26 -92 C34 -76 44 -66 50 -52" stroke-width="3.5" />
+              <path d="M26 -92 C16 -80 6 -72 -2 -58" stroke-width="3.5" />
+            </g>
+            <g class="scape-sway scape-sway--b" style="--t: translate(266px, 520px) scale(0.78)">
+              <path d="M0 0 C-4 -34 -10 -62 -22 -92" stroke-width="6" />
+              <path d="M-22 -92 C-40 -100 -60 -96 -76 -80" stroke-width="4.5" />
+              <path d="M-22 -92 C-30 -112 -48 -116 -64 -112" stroke-width="4.5" />
+              <path d="M-22 -92 C-10 -114 8 -116 24 -106" stroke-width="4.5" />
+              <path d="M-22 -92 C0 -98 20 -90 32 -74" stroke-width="4.5" />
+              <path d="M-22 -92 C-14 -76 -4 -66 2 -52" stroke-width="3.5" />
+            </g>
+          </g>
+          <!-- Sailboat -->
+          <g class="scape-bob" fill="#150f3e" style="--t: translate(410px, 548px)">
+            <path d="M0 0 L46 0 L40 8 L6 8 Z" />
+            <path d="M22 -2 L22 -48 L44 -4 Z" />
+            <path d="M20 -6 L20 -38 L4 -6 Z" opacity="0.85" />
+          </g>
+          <!-- Kerala houseboat (kettuvallam) -->
+          <g class="scape-houseboat" style="--t: translate(528px, 566px)">
+            <path fill="#150f3e" d="M0 0 Q72 16 150 0 L158 -9 L148 -5 Q74 8 4 -5 L-8 -9 Z" />
+            <path fill="#1c1650" d="M18 -5 Q76 -50 132 -5 Z" />
+            <g fill="#ffcf8a">
+              <rect x="44" y="-14" width="9" height="5" rx="1" />
+              <rect x="64" y="-16" width="9" height="5" rx="1" />
+              <rect x="84" y="-16" width="9" height="5" rx="1" />
+              <rect x="104" y="-14" width="9" height="5" rx="1" />
+            </g>
+          </g>
+        </svg>
+        {
+          spotsIn('water').map((s) => (
+            <a class="scape-spot" href={itineraryUrl(s.it)} style={`${pos(s)};--i:${s.i}`} data-side={s.side ?? 'e'}>
+              <i aria-hidden="true" />
+              <span>
+                <strong>{s.label}</strong>
+                <small>
+                  {s.note}, {s.it.days} days
+                </small>
+              </span>
+            </a>
+          ))
+        }
+      </div>
+
+      <!-- Near: beach palms (left) and pine slope (right) -->
+      <div class="scape-layer" data-depth="1">
+        <svg viewBox="0 0 1600 700" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path fill="#120d38" d="M0 626 Q180 598 400 642 Q460 652 520 700 L520 760 L0 760 Z" />
+          <g fill="none" stroke="#120d38" stroke-linecap="round">
+            <g class="scape-sway scape-sway--near" style="--t: translate(70px, 640px) scale(1.5)">
+              <path d="M0 0 C8 -40 26 -80 54 -112" stroke-width="7" />
+              <path d="M54 -112 C30 -122 4 -116 -18 -96" stroke-width="5" />
+              <path d="M54 -112 C46 -136 24 -142 2 -138" stroke-width="5" />
+              <path d="M54 -112 C70 -138 92 -140 112 -128" stroke-width="5" />
+              <path d="M54 -112 C80 -118 104 -108 118 -88" stroke-width="5" />
+              <path d="M54 -112 C62 -92 74 -80 80 -62" stroke-width="4" />
+              <path d="M54 -112 C42 -96 30 -86 22 -68" stroke-width="4" />
+            </g>
+            <g class="scape-sway scape-sway--b scape-sway--near" style="--t: translate(250px, 624px) scale(1.05)">
+              <path d="M0 0 C-6 -40 -18 -78 -40 -110" stroke-width="6.5" />
+              <path d="M-40 -110 C-62 -118 -86 -110 -104 -90" stroke-width="4.5" />
+              <path d="M-40 -110 C-48 -132 -70 -138 -90 -132" stroke-width="4.5" />
+              <path d="M-40 -110 C-24 -134 -2 -136 16 -124" stroke-width="4.5" />
+              <path d="M-40 -110 C-16 -114 6 -104 18 -86" stroke-width="4.5" />
+              <path d="M-40 -110 C-32 -90 -22 -78 -18 -60" stroke-width="3.5" />
+            </g>
+          </g>
+          <path fill="#120d38" d="M1180 760 L1300 640 Q1440 586 1600 604 L1600 760 Z" />
+          <g fill="#120d38">
+            <path d="M1330 632 L1318 632 L1326 616 L1320 616 L1328 600 L1323 600 L1331 584 L1339 600 L1334 600 L1342 616 L1336 616 L1344 632 L1332 632 L1332 642 L1330 642 Z" />
+            <path d="M1390 612 L1374 612 L1384 592 L1376 592 L1386 572 L1380 572 L1390 550 L1400 572 L1394 572 L1404 592 L1396 592 L1406 612 L1392 612 L1392 624 L1390 624 Z" />
+            <path d="M1450 602 L1436 602 L1445 584 L1438 584 L1447 566 L1441 566 L1450 548 L1459 566 L1453 566 L1462 584 L1455 584 L1464 602 L1452 602 L1452 612 L1450 612 Z" />
+            <path d="M1520 600 L1500 600 L1512 576 L1503 576 L1515 552 L1507 552 L1520 526 L1533 552 L1525 552 L1537 576 L1528 576 L1540 600 L1522 600 L1522 614 L1520 614 Z" />
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="scape-plane" data-plane aria-hidden="true">
+      <span class="scape-trail"></span>
+      <svg viewBox="-12 -12 24 24" width="30" height="30"><path d="M12 0 L-8 -8 L-4 0 L-8 8 Z" fill="#fff" /></svg>
+    </div>
+  </div>
+
+  <div class="container scape-copy">
+    <h2 id="scape-title">From the sea to the snow</h2>
+    <p>Island lagoons, Kerala backwaters, tea hills and Himalayan snow. Pick a place to see its trip.</p>
+  </div>
+  </div>
+</section>
+
+<style>
+  .scape {
+    /* Flight path of the plane, as shares of the scene's width and height (start -> end).
+       On wide screens it flies in the open sky on the right, clear of the heading. */
+    --fly-x0: 0.5;
+    --fly-x1: 0.97;
+    --fly-y0: 0.36;
+    --fly-y1: 0.08;
+    position: relative;
+    height: clamp(520px, 78vh, 760px);
+    color: #fff;
+    background: linear-gradient(180deg, #151550 0%, #2c2d7c 34%, #6a5fae 52%, #dc8d5c 68%, #f4c088 76%, #3a4597 76.5%, #1a1d5c 100%);
+  }
+
+  .scape-stage {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .scape-view {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  /* Soft shade at the top so the heading stays readable over sky and clouds */
+  .scape-stage::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 45% 0;
+    z-index: 1;
+    background: linear-gradient(180deg, rgb(var(--deep-rgb) / 0.6), rgb(var(--deep-rgb) / 0));
+    pointer-events: none;
+  }
+
+  .scape-world {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: max(100%, 50vw);
+    aspect-ratio: 16 / 7;
+    background: linear-gradient(180deg, #151550 0%, #2c2d7c 30%, #6a5fae 50%, #dc8d5c 66%, #f4c088 74.3%);
+  }
+
+  .scape-layer {
+    position: absolute;
+    inset: 0;
+  }
+
+  .scape-layer svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* Place markers: links to the itineraries */
+  .scape-spot {
+    position: absolute;
+    width: 0;
+    height: 0;
+    color: #fff;
+    text-decoration: none;
+    z-index: 2;
+  }
+
+  .scape-spot i {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    background: var(--orange);
+    box-shadow: 0 0 0 4px rgb(255 255 255 / 0.85);
+  }
+
+  .scape-spot i::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 2px solid rgb(255 255 255 / 0.8);
+  }
+
+  .scape-spot > span {
+    position: absolute;
+    left: 16px;
+    top: 0;
+    transform: translateY(-50%);
+    display: grid;
+    padding: 6px 12px;
+    border-radius: 12px;
+    background: rgb(var(--deep-rgb) / 0.78);
+    backdrop-filter: blur(4px);
+    white-space: nowrap;
+    line-height: 1.25;
+    transition:
+      background-color 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .scape-spot strong {
+    font-family: var(--font-display);
+    font-size: 1rem;
+  }
+
+  .scape-spot small {
+    font-size: 0.8125rem;
+    color: var(--on-night-muted);
+  }
+
+  .scape-spot[data-side='w'] > span {
+    left: auto;
+    right: 16px;
+    text-align: right;
+  }
+
+  .scape-spot:hover > span,
+  .scape-spot:focus-visible > span {
+    background: var(--orange);
+    color: var(--on-orange);
+    transform: translateY(-50%) scale(1.04);
+  }
+
+  .scape-spot:hover small,
+  .scape-spot:focus-visible small {
+    color: var(--on-orange);
+  }
+
+  .scape-spot:focus-visible {
+    outline: none;
+  }
+
+  .scape-copy {
+    position: relative;
+    z-index: 3;
+    padding-top: clamp(40px, 7vw, 80px);
+    pointer-events: none;
+  }
+
+  .scape-copy h2 {
+    color: #fff;
+    max-width: 14ch;
+    text-shadow: 0 2px 24px rgb(var(--deep-rgb) / 0.5);
+  }
+
+  .scape-copy p {
+    margin-top: 14px;
+    max-width: 34rem;
+    font-size: var(--step-1);
+    color: var(--on-night);
+    text-shadow: 0 1px 12px rgb(var(--deep-rgb) / 0.6);
+  }
+
+  .scape-plane {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: -15px 0 0 -15px;
+    width: 30px;
+    height: 30px;
+    z-index: 2;
+    opacity: 0;
+  }
+
+  .scape-trail {
+    position: absolute;
+    right: 22px;
+    top: 50%;
+    width: var(--trail, 0px);
+    height: 0;
+    border-top: 2px dashed rgb(255 255 255 / 0.55);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .scape-layer,
+    .scape-world {
+      will-change: transform;
+    }
+
+    .scape.is-live .scape-plane {
+      opacity: 1;
+      transition: opacity 0.6s ease;
+    }
+
+    /* Arrival: the heading wipes in and the place markers pop up, once */
+    .scape-copy h2,
+    .scape-copy p {
+      transition:
+        clip-path 1s cubic-bezier(0.2, 0.7, 0.2, 1),
+        transform 1s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .scape-copy p {
+      transition-delay: 0.15s;
+    }
+    .scape.is-armed:not(.is-seen) .scape-copy h2,
+    .scape.is-armed:not(.is-seen) .scape-copy p {
+      clip-path: inset(0 0 100% 0);
+      transform: translateY(28px);
+    }
+    .scape-spot {
+      transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) calc(0.4s + var(--i, 0) * 0.14s);
+    }
+    .scape.is-armed:not(.is-seen) .scape-spot {
+      transform: scale(0);
+    }
+
+    /* Life in the scene */
+    .scape-sway {
+      animation: scape-sway 5.5s ease-in-out infinite alternate;
+    }
+    .scape-sway--b {
+      animation-duration: 6.8s;
+      animation-delay: -2s;
+    }
+    .scape-sway--near {
+      animation-name: scape-sway-near;
+    }
+    .scape-bob {
+      animation: scape-bob 3.4s ease-in-out infinite alternate;
+    }
+    .scape-houseboat {
+      animation: scape-houseboat 9s ease-in-out infinite alternate;
+    }
+    /* (the sun's glow no longer pulses: a 400px glow redrawn every frame; the sun still sets as you scroll) */
+    .scape-bird {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: scape-flap 0.45s ease-in-out infinite alternate;
+    }
+    .scape-bird:nth-child(2) {
+      animation-delay: -0.2s;
+    }
+    .scape-bird:nth-child(3) {
+      animation-delay: -0.35s;
+    }
+
+    .scape-cloud {
+      animation: scape-drift 60s linear infinite alternate;
+    }
+    .scape-cloud--b {
+      animation-duration: 80s;
+    }
+    .scape-cloud--c {
+      animation-duration: 70s;
+      animation-direction: alternate-reverse;
+    }
+
+    /* The water lines and sparkles stay still: animating them redrew the whole width of the
+       scene on every frame, which made scrolling lag. */
+
+    .scape-birds {
+      animation: scape-birds 14s ease-in-out infinite alternate;
+    }
+
+    .scape-spot i::after {
+      animation: scape-ping 2.2s ease-out infinite;
+    }
+
+    .scape:not(.is-live) * {
+      animation-play-state: paused;
+    }
+  }
+
+  /* Palms, boats: the position comes from --t; the animation adds the movement */
+  .scape-sway,
+  .scape-bob,
+  .scape-houseboat {
+    transform: var(--t);
+  }
+  @keyframes scape-sway {
+    from {
+      transform: var(--t) rotate(-1.6deg);
+    }
+    to {
+      transform: var(--t) rotate(1.4deg);
+    }
+  }
+  @keyframes scape-sway-near {
+    from {
+      transform: var(--t) rotate(-2.2deg);
+    }
+    to {
+      transform: var(--t) rotate(1.6deg);
+    }
+  }
+  @keyframes scape-bob {
+    from {
+      transform: var(--t) translateY(0) rotate(-1.5deg);
+    }
+    to {
+      transform: var(--t) translateY(3px) rotate(1.5deg);
+    }
+  }
+  @keyframes scape-houseboat {
+    from {
+      transform: var(--t) translate(0, 0);
+    }
+    to {
+      transform: var(--t) translate(-34px, 2px);
+    }
+  }
+  @keyframes scape-flap {
+    to {
+      transform: scaleY(0.5);
+    }
+  }
+  @keyframes scape-drift {
+    to {
+      transform: translateX(120px);
+    }
+  }
+  @keyframes scape-birds {
+    to {
+      transform: translate(60px, -18px);
+    }
+  }
+  @keyframes scape-ping {
+    from {
+      transform: scale(0.8);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(2.2);
+      opacity: 0;
+    }
+  }
+
+  /* Reduced motion: a still panorama that can be swiped sideways */
+  @media (prefers-reduced-motion: reduce) {
+    .scape-view {
+      overflow-x: auto;
+    }
+  }
+
+  /* Narrow screens: the panorama is several screens wide, so the scene stays pinned
+     while you scroll and travels from the sea to the snow. */
+  @media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+    .scape {
+      height: 230svh;
+    }
+    .scape-stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+    }
+    .scape-copy {
+      padding-top: calc(var(--header-h) + 20px);
+    }
+    /* Narrow screens: the heading spans the top, so the plane flies lower, along the horizon */
+    .scape {
+      --fly-x0: 0.04;
+      --fly-x1: 0.92;
+      --fly-y0: 0.52;
+      --fly-y1: 0.42;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .scape-spot > span {
+      padding: 5px 10px;
+    }
+    .scape-spot strong {
+      font-size: 0.9375rem;
+    }
+  }
+</style>
+
+<script>
+  import { initSeaToSnow } from '../scripts/sea-to-snow';
+  document.querySelectorAll<HTMLElement>('[data-scape]').forEach(initSeaToSnow);
+</script>

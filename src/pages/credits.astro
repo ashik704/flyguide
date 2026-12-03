@@ -1,0 +1,206 @@
+---
+// Credits for work by other people used on the site (3D plane, itinerary photos and videos).
+// Linked only from the small "Credits" link in the footer, so the pages themselves stay clean
+// while the licences' credit rules are still met. Keep this list in step with the data files.
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import { itineraries, itineraryUrl } from '../data/itineraries';
+
+const breadcrumbs = [{ name: 'Credits', path: '/credits/' }];
+const withVideo = itineraries.filter((it) => it.video);
+
+// The real 3D models in the itineraries tour (src/assets/models/landmarks.glb; originals in models-source/)
+const BY_4 = { license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' };
+const tourModels = [
+  { what: 'Burj Khalifa', author: 'NanoRay', source: 'https://sketchfab.com/3d-models/burj-khalifa-5c82941a56cc49a9918effce9d20ca82', ...BY_4 },
+  { what: 'Petronas Twin Towers', author: 'NanoRay', source: 'https://sketchfab.com/3d-models/petronas-twin-towers-4111f3de53f24ab0a9547205723665b1', ...BY_4 },
+  { what: 'Big Ben', author: 'Microsoft', source: 'https://commons.wikimedia.org/wiki/File:Big_Ben.stl', ...BY_4 },
+  { what: 'Eiffel Tower', author: 'ingoenius', source: 'https://commons.wikimedia.org/wiki/File:Eiffel.stl', license: 'CC0', licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/' },
+];
+---
+
+<Base
+  title="Credits"
+  description="Photos, videos and the 3D plane used on the Fly Guide Travel and Tours website, with their authors and licences."
+  breadcrumbs={breadcrumbs}
+  noindex
+>
+  <PageHero
+    title="Credits"
+    lead="Some photos, videos and the 3D plane on this website were made by other people. Here they are, with their licences."
+    breadcrumbs={breadcrumbs}
+  />
+
+  <section class="section">
+    <div class="container credits">
+      <div class="credit-block">
+        <h2>3D plane on the home page</h2>
+        <p>
+          Boeing 787-9 model from the <a href="https://github.com/FGMEMBERS/787-9" target="_blank" rel="noopener"
+            >FlightGear</a
+          > flight simulator project (model by Maxim, some 3D by MSA-S23, 787-9 changes by J. Redpath), taken from{' '}
+          <a href="https://github.com/Flightradar24/fr24-3d-models" target="_blank" rel="noopener"
+            >Flightradar24's collection</a
+          >. Licensed under the <a href="/licenses/plane-model.txt">GNU GPL version 2</a>. Repainted in Fly Guide colours,
+          with the original markings removed, and compressed for the web. The still picture of the plane is a render of
+          this model.
+        </p>
+      </div>
+
+      <div class="credit-block">
+        <h2>3D models on the itineraries page</h2>
+        <p>
+          Shown in one white finish, simplified and compressed for the web. The other models on that page were made for this
+          website.
+        </p>
+        <ul class="credit-list">
+          {
+            tourModels.map((m) => (
+              <li>
+                <span class="credit-trip">{m.what}</span>
+                <span>
+                  <a href={m.source} target="_blank" rel="noopener">
+                    Model
+                  </a>{' '}
+                  by {m.author},{' '}
+                  <a href={m.licenseUrl} target="_blank" rel="noopener license">
+                    {m.license}
+                  </a>
+                </span>
+              </li>
+            ))
+          }
+          <li>
+            <span class="credit-trip">Kashmir and Munnar mountains</span>
+            <span>
+              Shaped from{' '}
+              <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">
+                Terrain Tiles
+              </a>{' '}
+              on AWS Open Data (Mapzen / Tilezen). SRTM and GMTED2010 terrain data courtesy of the U.S. Geological Survey;
+              ETOPO1 terrain data courtesy of the U.S. National Oceanic and Atmospheric Administration.
+            </span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="credit-block">
+        <h2>Itinerary photos</h2>
+        <p>From Wikimedia Commons, used under the licence shown. They may be cropped and resized for the page.</p>
+        <ul class="credit-list">
+          {
+            itineraries.map((it) => (
+              <li>
+                <a class="credit-trip" href={itineraryUrl(it)}>
+                  {it.name}
+                </a>
+                <span>
+                  <a href={it.credit.source} target="_blank" rel="noopener">
+                    Photo
+                  </a>{' '}
+                  by {it.credit.author},{' '}
+                  <a href={it.credit.licenseUrl} target="_blank" rel="noopener license">
+                    {it.credit.license}
+                  </a>
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      {
+        withVideo.length > 0 && (
+          <div class="credit-block">
+            <h2>Itinerary videos</h2>
+            <p>
+              From Pixabay, free to use under the{' '}
+              <a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener license">
+                Pixabay Content License
+              </a>
+              . Shortened and compressed for the page.
+            </p>
+            <ul class="credit-list">
+              {withVideo.map((it) => (
+                <li>
+                  <a class="credit-trip" href={itineraryUrl(it)}>
+                    {it.name}
+                  </a>
+                  <span>
+                    <a href={it.video!.source} target="_blank" rel="noopener">
+                      Video
+                    </a>
+                    {it.video!.author ? ` by ${it.video!.author}` : ' on Pixabay'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    </div>
+  </section>
+</Base>
+
+<style>
+  .credits {
+    display: grid;
+    gap: clamp(32px, 5vw, 56px);
+    max-width: 820px;
+  }
+
+  .credit-block {
+    display: grid;
+    gap: 14px;
+  }
+
+  .credit-block h2 {
+    font-size: var(--step-2);
+  }
+
+  .credit-block p {
+    color: var(--muted);
+  }
+
+  .credit-block a {
+    color: var(--navy);
+    text-underline-offset: 3px;
+  }
+
+  .credit-list {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    border-top: 1px solid var(--line);
+  }
+
+  .credit-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+    gap: 4px 24px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9375rem;
+  }
+
+  .credit-list .credit-trip {
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .credit-list .credit-trip:hover {
+    text-decoration: underline;
+  }
+
+  .credit-list span {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 560px) {
+    .credit-list li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

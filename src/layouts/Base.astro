@@ -1,0 +1,96 @@
+---
+import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/instrument-sans';
+import 'lenis/dist/lenis.css';
+import '../styles/global.css';
+import displayFont from '@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2?url';
+import bodyFont from '@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url';
+
+import Seo, { type Breadcrumb } from '../components/Seo.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import WhatsAppFab from '../components/WhatsAppFab.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  imageAlt?: string;
+  noindex?: boolean;
+  breadcrumbs?: Breadcrumb[];
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  rawTitle?: boolean;
+}
+
+const props = Astro.props;
+---
+
+<!doctype html>
+<html lang="en-IN" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
+    <Seo {...props} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#1c1a52" />
+    <slot name="head" />
+  </head>
+  <body>
+    <!-- Sky behind every page: blue colour glows, drifting clouds, and three dotted flight routes
+         with a small plane on each that flies along as you scroll (global.css "Living sky",
+         src/scripts/sky-planes.ts) -->
+    <div class="sky" aria-hidden="true">
+      <div class="sky-glows">
+        <span class="sky-glow sky-glow--blue"></span>
+        <span class="sky-glow sky-glow--violet"></span>
+        <span class="sky-glow sky-glow--periwinkle"></span>
+        <span class="sky-glow sky-glow--azure"></span>
+      </div>
+      <svg class="sky-routes" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false">
+        <path class="sky-route" id="sky-route-a" d="M-60 780 C 400 520, 900 760, 1660 470"></path>
+        <path class="sky-route" id="sky-route-b" d="M-60 250 C 520 40, 1080 420, 1660 130"></path>
+        <path class="sky-route" id="sky-route-c" d="M260 1060 C 620 700, 1120 600, 1660 820"></path>
+      </svg>
+      <span class="sky-jet" data-sky-route="sky-route-a">
+        <span class="sky-trail"></span>
+        <svg viewBox="0 0 24 24" focusable="false"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"></path></svg>
+      </span>
+      <span class="sky-jet" data-sky-route="sky-route-b">
+        <span class="sky-trail"></span>
+        <svg viewBox="0 0 24 24" focusable="false"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"></path></svg>
+      </span>
+      <span class="sky-jet" data-sky-route="sky-route-c">
+        <span class="sky-trail"></span>
+        <svg viewBox="0 0 24 24" focusable="false"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"></path></svg>
+      </span>
+      <span class="sky-cloud sky-cloud--1"></span>
+      <span class="sky-cloud sky-cloud--2"></span>
+      <span class="sky-cloud sky-cloud--3"></span>
+    </div>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+    <WhatsAppFab />
+    <script>
+      import { initSmoothScroll } from '../scripts/smooth-scroll';
+      import { initScroll3d } from '../scripts/scroll3d';
+      import { initCardMotion } from '../scripts/card-motion';
+      import { initSkyCover } from '../scripts/sky-cover';
+      import { initSkyPlanes } from '../scripts/sky-planes';
+      initSkyCover();
+      initSkyPlanes();
+      initSmoothScroll();
+      initScroll3d();
+      initCardMotion();
+    </script>
+  </body>
+</html>

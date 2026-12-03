@@ -1,0 +1,68 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { nav } from '../config/site';
+---
+
+<Base title="Page not found" description="This page does not exist on the Fly Guide Travel and Tours website." noindex>
+  <section class="nf">
+    <span class="aurora" aria-hidden="true"></span>
+    <div class="container nf-inner">
+      <p class="nf-code" aria-hidden="true">404</p>
+      <h1>This page has flown off course</h1>
+      <p class="nf-text">The link may be old or mistyped. Try one of these pages instead.</p>
+      <div class="nf-links">
+        <a class="btn" href="/">
+          <Icon name="plane" />
+          Go to the home page
+        </a>
+        {
+          nav.map((n) => (
+            <a class="btn btn--on-night" href={n.href}>
+              {n.label}
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .nf {
+    min-height: 80vh;
+    display: grid;
+    align-items: center;
+    background: var(--grad-night) var(--night);
+    color: var(--on-night);
+    padding: calc(var(--header-h) + 64px) 0 80px;
+  }
+
+  .nf-code {
+    font-family: var(--font-display);
+    font-size: clamp(5rem, 18vw, 11rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--orange);
+    letter-spacing: -0.04em;
+  }
+
+  h1 {
+    margin-top: 12px;
+    color: #fff;
+    font-size: var(--step-4);
+  }
+
+  .nf-text {
+    margin-top: 16px;
+    font-size: var(--step-1);
+    color: var(--on-night-muted);
+  }
+
+  .nf-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+  }
+</style>

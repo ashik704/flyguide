@@ -1,0 +1,276 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/brand/logo.png';
+import Icon from './Icon.astro';
+import { business, fullAddress, mapsUrl, nav, socialLinks, whatsappLink } from '../config/site';
+import { destinations } from '../data/destinations';
+
+const year = new Date().getFullYear();
+const socialLabel: Record<string, string> = {
+  instagram: 'Instagram',
+  whatsappChannel: 'WhatsApp channel',
+  facebook: 'Facebook',
+  youtube: 'YouTube',
+};
+const socialIcon: Record<string, string> = {
+  instagram: 'instagram',
+  whatsappChannel: 'whatsapp',
+  facebook: 'facebook',
+  youtube: 'youtube',
+};
+---
+
+<footer class="site-footer">
+  <span class="aurora" aria-hidden="true"></span>
+  <div class="container footer-grid">
+    <div class="footer-brand">
+      <a href="/" class="logo-tile">
+        <Image src={logo} alt={`${business.name}, home`} width={170} densities={[1, 2]} />
+      </a>
+      <address>
+        <a href={mapsUrl} target="_blank" rel="noopener">
+          <Icon name="pin" size={18} />
+          <span>{fullAddress}</span>
+        </a>
+      </address>
+      {
+        socialLinks.length > 0 && (
+          <ul class="social" aria-label="Follow us">
+            {socialLinks.map((s) => (
+              <li>
+                <a href={s.url} target="_blank" rel="noopener" aria-label={socialLabel[s.key] ?? s.key}>
+                  <Icon name={socialIcon[s.key] ?? 'globe'} size={20} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+
+    <nav class="footer-col" aria-label="Footer">
+      <h2>Explore</h2>
+      <ul>
+        <li><a href="/">Home</a></li>
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.href}>{item.label}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="footer-col">
+      <h2>Destinations</h2>
+      <ul>
+        {
+          destinations.map((d) => (
+            <li>
+              <a href={`/destinations/${d.slug}/`}>{d.name}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h2>Talk to us</h2>
+      <ul class="contact-list">
+        {
+          business.phones.map((p) => (
+            <li>
+              <a href={`tel:${p.tel}`}>
+                <Icon name="phone" size={18} />
+                <span>
+                  {p.display} <small>{p.person}</small>
+                </span>
+              </a>
+            </li>
+          ))
+        }
+        <li>
+          <a href={whatsappLink('Hi Fly Guide, I would like to plan a trip.')} target="_blank" rel="noopener">
+            <Icon name="whatsapp" size={18} />
+            <span>WhatsApp {business.phones[0].display}</span>
+          </a>
+        </li>
+        <li>
+          <a href={`mailto:${business.email}`}>
+            <Icon name="mail" size={18} />
+            <span>{business.email}</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="container footer-base">
+    <p>© {year} {business.name}. All rights reserved.</p>
+    <p>Flight tickets, tour packages and group tours from Pazhayannur, Thrissur, Kerala.</p>
+    <!-- Photo, video and 3D plane credits live on their own page so the other pages stay clean -->
+    <a class="footer-credits" href="/credits/">Credits</a>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    background: var(--grad-night) var(--night);
+    color: var(--on-night);
+    padding-top: clamp(56px, 8vw, 96px);
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1.3fr repeat(3, 1fr);
+    gap: clamp(32px, 5vw, 64px);
+  }
+
+  .logo-tile {
+    display: inline-block;
+    padding: 14px 18px;
+    background: #fff;
+    border-radius: var(--r-m);
+  }
+
+  .logo-tile img {
+    width: 170px;
+    height: auto;
+  }
+
+  address {
+    font-style: normal;
+    margin-top: 24px;
+    max-width: 30ch;
+  }
+
+  address a,
+  .contact-list a {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    text-decoration: none;
+    color: var(--on-night);
+    line-height: 1.45;
+  }
+
+  address svg,
+  .contact-list svg {
+    flex: none;
+    margin-top: 3px;
+    color: var(--orange);
+  }
+
+  address a:hover span,
+  .contact-list a:hover span {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .footer-col h2 {
+    font-size: 1rem;
+    font-family: var(--font-body);
+    font-weight: 700;
+    letter-spacing: 0;
+    color: var(--on-night-muted);
+    margin-bottom: 16px;
+  }
+
+  .footer-col ul,
+  .social {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+
+  .footer-col a {
+    text-decoration: none;
+    color: var(--on-night);
+  }
+
+  .footer-col a:hover {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .contact-list {
+    gap: 14px !important;
+  }
+
+  .contact-list span {
+    overflow-wrap: anywhere;
+  }
+
+  .contact-list small {
+    color: var(--on-night-muted);
+    font-size: 0.85em;
+    margin-left: 4px;
+  }
+
+  .social {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  .social a {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid rgb(var(--on-night-rgb) / 0.25);
+    color: var(--on-night);
+  }
+
+  .social a:hover {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: var(--on-orange);
+  }
+
+  .footer-base {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 24px;
+    margin-top: clamp(48px, 7vw, 80px);
+    padding-block: 24px calc(24px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgb(var(--on-night-rgb) / 0.14);
+    font-size: var(--step--1);
+    color: var(--on-night-muted);
+  }
+
+  .footer-credits {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .footer-credits:hover {
+    color: var(--on-night);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 960px) {
+    .footer-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .footer-brand {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .footer-grid {
+      grid-template-columns: 1fr;
+    }
+    .footer-base {
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+  }
+</style>

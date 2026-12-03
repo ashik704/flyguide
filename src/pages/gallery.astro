@@ -1,0 +1,465 @@
+---
+import { Picture, getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import { galleryPhotos, galleryVideos } from '../data/gallery';
+import { regionLabels, type Region } from '../data/destinations';
+
+const photos = await Promise.all(
+  galleryPhotos.map(async (p) => ({
+    ...p,
+    full: (await getImage({ src: p.image, width: Math.min(1600, p.image.width), format: 'webp' })).src,
+  })),
+);
+
+const regions = (['international', 'india', 'kerala'] as Region[]).filter((r) =>
+  [...galleryPhotos, ...galleryVideos].some((m) => m.region === r),
+);
+
+const site = Astro.site ?? new URL(Astro.url.origin);
+const gallerySchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ImageGallery',
+  name: 'Fly Guide Travel and Tours: trips by our travellers',
+  url: new URL('/gallery/', site).href,
+  image: photos.map((p) => ({
+    '@type': 'ImageObject',
+    contentUrl: new URL(p.full, site).href,
+    caption: p.caption,
+    description: p.alt,
+  })),
+};
+const breadcrumbs = [{ name: 'Gallery', path: '/gallery/' }];
+---
+
+<Base
+  title="Gallery: Trips by Our Travellers"
+  description="Photos and videos from Fly Guide Travel and Tours travellers in Malaysia, Egypt, Thailand, the Maldives, north India, Rajasthan, Goa, Munnar, Wayanad and Kumarakom."
+  breadcrumbs={breadcrumbs}
+  jsonLd={gallerySchema}
+>
+  <PageHero
+    title="Trips by our travellers"
+    lead="Families, friends and groups who travelled with Fly Guide, from the pyramids of Giza to a houseboat lunch in Kumarakom."
+    breadcrumbs={breadcrumbs}
+  />
+
+  <section class="section gallery-section">
+    <div class="container">
+      <div class="filters" role="group" aria-label="Filter the gallery" data-filters hidden>
+        <button type="button" aria-pressed="true" data-filter="all">All</button>
+        {
+          regions.map((r) => (
+            <button type="button" aria-pressed="false" data-filter={r}>
+              {regionLabels[r]}
+            </button>
+          ))
+        }
+        {
+          galleryVideos.length > 0 && (
+            <button type="button" aria-pressed="false" data-filter="video">
+              Videos
+            </button>
+          )
+        }
+      </div>
+
+      <ul class="masonry" data-gallery>
+        {
+          photos.map((p) => (
+            <li class="tile" data-region={p.region} data-kind="photo">
+              <button
+                type="button"
+                class="tile-btn"
+                data-open
+                data-type="photo"
+                data-full={p.full}
+                data-caption={p.caption}
+                data-alt={p.alt}
+                aria-label={`Open photo: ${p.caption}`}
+              >
+                <Picture
+                  src={p.image}
+                  alt={p.alt}
+                  widths={[360, 560, 800]}
+                  sizes="(max-width: 600px) 92vw, (max-width: 1000px) 46vw, 380px"
+                  formats={['avif', 'webp']}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </button>
+              <p class="tile-caption">{p.caption}</p>
+            </li>
+          ))
+        }
+        {
+          galleryVideos.map((v) => (
+            <li class="tile tile--video" data-region={v.region} data-kind="video">
+              <button
+                type="button"
+                class="tile-btn"
+                data-open
+                data-type="video"
+                data-full={v.src}
+                data-mime={v.type}
+                data-caption={v.caption}
+                data-alt={v.alt}
+                aria-label={`Play video: ${v.caption}`}
+              >
+                <video muted playsinline preload="none" data-lazy-video={`${v.src}#t=0.5`} aria-hidden="true" tabindex="-1" />
+                <span class="play">
+                  <Icon name="play" size={26} />
+                </span>
+              </button>
+              <p class="tile-caption">
+                <Icon name="play" size={14} /> {v.caption}
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <dialog class="lightbox" data-lightbox aria-label="Gallery viewer">
+    <div class="lb-stage" data-lb-stage></div>
+    <p class="lb-caption" data-lb-caption></p>
+    <button type="button" class="lb-btn lb-close" data-lb-close aria-label="Close">
+      <Icon name="close" />
+    </button>
+    <button type="button" class="lb-btn lb-prev" data-lb-prev aria-label="Previous">
+      <Icon name="chevron-left" />
+    </button>
+    <button type="button" class="lb-btn lb-next" data-lb-next aria-label="Next">
+      <Icon name="chevron-right" />
+    </button>
+  </dialog>
+
+  <CtaBand title="Your trip could be next" />
+</Base>
+
+<style>
+  .gallery-section {
+    padding-top: clamp(32px, 5vw, 56px);
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .filters[hidden] {
+    display: none;
+  }
+
+  .filters button {
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1.5px solid var(--line);
+    background: var(--paper);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .filters button[aria-pressed='true'] {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+
+  .masonry {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    columns: 3 300px;
+    column-gap: 20px;
+  }
+
+  .tile {
+    break-inside: avoid;
+    margin-bottom: 24px;
+  }
+
+  .tile[hidden] {
+    display: none;
+  }
+
+  .tile-btn {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-m);
+    overflow: hidden;
+    background: var(--night-2);
+    cursor: zoom-in;
+  }
+
+  .tile-btn :global(img) {
+    width: 100%;
+    height: auto;
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .tile-btn:hover :global(img) {
+    transform: scale(1.03);
+  }
+
+  .tile--video .tile-btn {
+    aspect-ratio: 9 / 12;
+    cursor: pointer;
+  }
+
+  .tile--video video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--night);
+    padding-left: 4px;
+  }
+
+  .tile-caption {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    font-weight: 600;
+    font-size: 0.9375rem;
+  }
+
+  /* Lightbox */
+  .lightbox {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgb(var(--deep-rgb) / 0.96);
+    color: #fff;
+  }
+
+  .lightbox::backdrop {
+    background: rgb(var(--deep-rgb) / 0.8);
+  }
+
+  .lightbox[open] {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .lb-stage {
+    display: grid;
+    place-items: center;
+    padding: 72px 72px 8px;
+    min-height: 0;
+    touch-action: pan-y;
+  }
+
+  .lb-stage img,
+  .lb-stage video {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    border-radius: 10px;
+    object-fit: contain;
+  }
+
+  .lb-caption {
+    text-align: center;
+    padding: 12px 20px calc(20px + env(safe-area-inset-bottom));
+    font-weight: 600;
+  }
+
+  .lb-btn {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .lb-btn:hover {
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  .lb-close {
+    top: 16px;
+    right: 16px;
+  }
+
+  .lb-prev,
+  .lb-next {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  .lb-prev {
+    left: 12px;
+  }
+
+  .lb-next {
+    right: 12px;
+  }
+
+  @media (max-width: 640px) {
+    .lb-stage {
+      padding: 72px 8px 8px;
+    }
+    .lb-prev,
+    .lb-next {
+      top: auto;
+      bottom: calc(56px + env(safe-area-inset-bottom));
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  const gallery = document.querySelector<HTMLElement>('[data-gallery]');
+  const filters = document.querySelector<HTMLElement>('[data-filters]');
+  const dialog = document.querySelector<HTMLDialogElement>('[data-lightbox]');
+
+  if (gallery && dialog) {
+    const tiles = Array.from(gallery.querySelectorAll<HTMLElement>('.tile'));
+
+    // Filters
+    if (filters) {
+      filters.hidden = false;
+      const buttons = Array.from(filters.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+      buttons.forEach((btn) =>
+        btn.addEventListener('click', () => {
+          const f = btn.dataset.filter;
+          buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          tiles.forEach((t) => {
+            const show = f === 'all' || (f === 'video' ? t.dataset.kind === 'video' : t.dataset.region === f);
+            t.hidden = !show;
+          });
+        }),
+      );
+    }
+
+    // Load video previews only when they come near the screen
+    const lazyVideos = gallery.querySelectorAll<HTMLVideoElement>('video[data-lazy-video]');
+    if (lazyVideos.length) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (!e.isIntersecting) return;
+            const v = e.target as HTMLVideoElement;
+            v.src = v.dataset.lazyVideo as string;
+            v.preload = 'metadata';
+            io.unobserve(v);
+          });
+        },
+        { rootMargin: '200px' },
+      );
+      lazyVideos.forEach((v) => io.observe(v));
+    }
+
+    // Lightbox
+    const stage = dialog.querySelector('[data-lb-stage]') as HTMLElement;
+    const caption = dialog.querySelector('[data-lb-caption]') as HTMLElement;
+    let index = 0;
+    let opener: HTMLElement | null = null;
+
+    const visibleButtons = () =>
+      tiles.filter((t) => !t.hidden).map((t) => t.querySelector('[data-open]') as HTMLButtonElement);
+
+    const show = (i: number) => {
+      const list = visibleButtons();
+      if (!list.length) return;
+      index = (i + list.length) % list.length;
+      const btn = list[index];
+      stage.replaceChildren();
+      if (btn.dataset.type === 'video') {
+        const video = document.createElement('video');
+        video.controls = true;
+        video.playsInline = true;
+        video.autoplay = true;
+        video.setAttribute('aria-label', btn.dataset.alt ?? '');
+        const source = document.createElement('source');
+        source.src = btn.dataset.full as string;
+        source.type = btn.dataset.mime ?? 'video/mp4';
+        video.appendChild(source);
+        stage.appendChild(video);
+      } else {
+        const img = document.createElement('img');
+        img.src = btn.dataset.full as string;
+        img.alt = btn.dataset.alt ?? '';
+        img.decoding = 'async';
+        stage.appendChild(img);
+      }
+      caption.textContent = `${btn.dataset.caption ?? ''}  (${index + 1} of ${list.length})`;
+    };
+
+    gallery.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-open]');
+      if (!btn) return;
+      opener = btn;
+      const list = visibleButtons();
+      show(list.indexOf(btn));
+      dialog.showModal();
+    });
+
+    const close = () => dialog.close();
+    dialog.addEventListener('close', () => {
+      stage.replaceChildren();
+      opener?.focus();
+    });
+    dialog.querySelector('[data-lb-close]')?.addEventListener('click', close);
+    dialog.querySelector('[data-lb-prev]')?.addEventListener('click', () => show(index - 1));
+    dialog.querySelector('[data-lb-next]')?.addEventListener('click', () => show(index + 1));
+    let swiped = false;
+    dialog.addEventListener('click', (e) => {
+      if (swiped) {
+        swiped = false;
+        return;
+      }
+      if (e.target === dialog || e.target === stage) close();
+    });
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(index - 1);
+      if (e.key === 'ArrowRight') show(index + 1);
+    });
+
+    // Swipe on touch screens
+    let startX = 0;
+    stage.addEventListener('pointerdown', (e) => {
+      startX = e.clientX;
+      swiped = false;
+    });
+    stage.addEventListener('pointerup', (e) => {
+      const dx = e.clientX - startX;
+      if (Math.abs(dx) > 50) {
+        swiped = true;
+        show(dx > 0 ? index - 1 : index + 1);
+      }
+    });
+  }
+</script>

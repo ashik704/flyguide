@@ -1,0 +1,620 @@
+---
+import Icon from './Icon.astro';
+import { business, whatsappLink } from '../config/site';
+import { destinations } from '../data/destinations';
+
+interface Props {
+  id?: string;
+  heading?: string;
+  headingLevel?: 'h2' | 'h3';
+  defaultTo?: string;
+  defaultTrip?: 'flight' | 'holiday';
+}
+
+const { id = 'plan', heading = 'Plan your trip', headingLevel = 'h2', defaultTo = '', defaultTrip = 'flight' } = Astro.props;
+const Heading = headingLevel;
+const uid = id;
+
+const airports = [
+  'Kochi (COK)',
+  'Kozhikode (CCJ)',
+  'Kannur (CNN)',
+  'Thiruvananthapuram (TRV)',
+  'Coimbatore (CJB)',
+  'Bengaluru (BLR)',
+  'Chennai (MAA)',
+  'Mumbai (BOM)',
+  'Delhi (DEL)',
+  'Goa (GOI)',
+  'Jaipur (JAI)',
+  'Udaipur (UDR)',
+  'Varanasi (VNS)',
+  'Dubai (DXB)',
+  'Abu Dhabi (AUH)',
+  'Sharjah (SHJ)',
+  'Doha (DOH)',
+  'Muscat (MCT)',
+  'Bahrain (BAH)',
+  'Kuwait (KWI)',
+  'Riyadh (RUH)',
+  'Jeddah (JED)',
+  'Dammam (DMM)',
+  'Kuala Lumpur (KUL)',
+  'Bangkok (BKK)',
+  'Singapore (SIN)',
+  'Malé (MLE)',
+  'Cairo (CAI)',
+  'London (LHR)',
+];
+const holidayPlaces = destinations.map((d) => d.name);
+---
+
+<form
+  class="pass"
+  id={uid}
+  action={whatsappLink()}
+  method="get"
+  target="_blank"
+  data-enquiry
+  data-wa={business.whatsapp}
+  data-email={business.email}
+  novalidate
+>
+  <div class="pass-main">
+    <div class="pass-top">
+      <Heading class="pass-title">{heading}</Heading>
+      <fieldset class="trip-type">
+        <legend class="visually-hidden">What do you need?</legend>
+        <label>
+          <input type="radio" name={`${uid}-trip`} value="Flight ticket" checked={defaultTrip === 'flight'} data-trip />
+          <span><Icon name="plane" size={18} /> Flight ticket</span>
+        </label>
+        <label>
+          <input type="radio" name={`${uid}-trip`} value="Holiday package" checked={defaultTrip === 'holiday'} data-trip />
+          <span><Icon name="globe" size={18} /> Holiday package</span>
+        </label>
+      </fieldset>
+    </div>
+
+    <div class="fields">
+      <div class="field field-from">
+        <label for={`${uid}-from`}>From</label>
+        <input id={`${uid}-from`} list={`${uid}-airports`} value="Kochi (COK)" autocomplete="off" required data-from />
+      </div>
+      <button class="swap" type="button" aria-label="Swap from and to" data-swap>
+        <Icon name="arrow" size={18} />
+      </button>
+      <div class="field field-to">
+        <label for={`${uid}-to`}>To</label>
+        <input
+          id={`${uid}-to`}
+          list={`${uid}-places`}
+          value={defaultTo}
+          placeholder="City or country"
+          autocomplete="off"
+          required
+          data-to
+        />
+      </div>
+      <div class="field field-depart">
+        <label for={`${uid}-depart`}>Departure date</label>
+        <input id={`${uid}-depart`} type="date" required data-depart />
+      </div>
+      <div class="field field-return">
+        <label for={`${uid}-return`}>Return date <span class="opt">(optional)</span></label>
+        <input id={`${uid}-return`} type="date" data-return />
+      </div>
+      <div class="field field-small">
+        <label for={`${uid}-pax`}>Travellers</label>
+        <input id={`${uid}-pax`} type="number" min="1" max="200" value="1" inputmode="numeric" required data-pax />
+      </div>
+      <div class="field field-name">
+        <label for={`${uid}-name`}>Your name</label>
+        <input id={`${uid}-name`} autocomplete="name" required data-name />
+      </div>
+      <div class="field field-wide">
+        <label for={`${uid}-notes`}>Anything else? <span class="opt">(optional)</span></label>
+        <input id={`${uid}-notes`} placeholder="Budget, hotel type, flexible dates…" data-notes />
+      </div>
+    </div>
+
+    <p class="form-error" role="alert" data-error hidden></p>
+  </div>
+
+  <div class="pass-stub" aria-live="polite">
+    <div class="stub-route">
+      <span class="stub-code" data-stub-from>COK</span>
+      <Icon name="plane" size={22} class="stub-plane" />
+      <span class="stub-code" data-stub-to>{defaultTo ? defaultTo.slice(0, 3).toUpperCase() : '???'}</span>
+    </div>
+    <p class="stub-meta"><span data-stub-date>Pick a date</span>, <span data-stub-pax>1 traveller</span></p>
+    <button class="btn stub-btn" type="submit">
+      <Icon name="whatsapp" />
+      Send on WhatsApp
+    </button>
+    <button class="stub-alt" type="button" data-email-btn>Send by email instead</button>
+    <p class="stub-note">We reply with fares and options. Prefer to talk? Call <a href={`tel:${business.phones[0].tel}`}>{business.phones[0].display}</a>.</p>
+  </div>
+
+  <datalist id={`${uid}-airports`}>
+    {airports.map((a) => <option value={a} />)}
+  </datalist>
+  <datalist id={`${uid}-places`}>
+    {holidayPlaces.map((p) => <option value={p} />)}
+    {airports.map((a) => <option value={a} />)}
+  </datalist>
+</form>
+
+<style>
+  /* The notches where the stub tears off are real cut-outs, so whatever is behind the pass
+     shows through: the white form is drawn around them and the stub is masked. The pass itself
+     has no background. Notch centres sit on the middle of the dashed tear line. */
+  .pass {
+    --notch: 14px;
+    --hole: #0000 var(--notch), #000 calc(var(--notch) + 0.5px);
+    --paper-hole: #0000 var(--notch), var(--paper) calc(var(--notch) + 0.5px);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    border-radius: var(--r-l);
+    box-shadow: 0 40px 80px -40px rgb(var(--night-rgb) / 0.55);
+    color: var(--ink);
+  }
+
+  .pass-main {
+    padding: clamp(20px, 3vw, 32px);
+    min-width: 0;
+    border-radius: var(--r-l) 0 0 var(--r-l);
+    background:
+      radial-gradient(circle at calc(100% - 1px) 0, var(--paper-hole)) top / 100% 51% no-repeat,
+      radial-gradient(circle at calc(100% - 1px) 100%, var(--paper-hole)) bottom / 100% 51% no-repeat;
+  }
+
+  .pass-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin-bottom: 20px;
+  }
+
+  .pass-title {
+    font-size: var(--step-2);
+  }
+
+  .trip-type {
+    display: inline-flex;
+    gap: 4px;
+    margin: 0;
+    padding: 4px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--cloud);
+  }
+
+  .trip-type label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .trip-type input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .trip-type span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--muted);
+    transition:
+      background 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .trip-type span :global(svg) {
+    flex: none;
+  }
+
+  .trip-type input:checked + span {
+    background: var(--navy);
+    color: #fff;
+  }
+
+  .trip-type input:focus-visible + span {
+    outline: 3px solid var(--orange);
+    outline-offset: 2px;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 14px 12px;
+    align-items: end;
+  }
+
+  .field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .fields {
+    grid-template-areas:
+      'from swap to'
+      'depart . return'
+      'pax . name'
+      'notes notes notes';
+  }
+
+  .field-from {
+    grid-area: from;
+  }
+  .swap {
+    grid-area: swap;
+  }
+  .field-to {
+    grid-area: to;
+  }
+  .field-depart {
+    grid-area: depart;
+  }
+  .field-return {
+    grid-area: return;
+  }
+  .field-small {
+    grid-area: pax;
+  }
+  .field-name {
+    grid-area: name;
+  }
+  .field-wide {
+    grid-area: notes;
+  }
+
+  label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .opt {
+    font-weight: 500;
+  }
+
+  input:not([type='radio']) {
+    width: 100%;
+    min-height: 50px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+    font-size: 1rem;
+    font-weight: 550;
+    color: var(--ink);
+    transition: border-color 0.2s ease;
+  }
+
+  input:not([type='radio']):hover {
+    border-color: var(--line-strong);
+  }
+
+  input:not([type='radio']):focus {
+    border-color: var(--navy);
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(var(--navy-rgb) / 0.14);
+  }
+
+  input[aria-invalid='true'] {
+    border-color: #c0362c !important;
+  }
+
+  input::placeholder {
+    color: #6e6c93;
+    font-weight: 450;
+  }
+
+  .swap {
+    width: 42px;
+    height: 42px;
+    margin-bottom: 4px;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid var(--line);
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--navy);
+    cursor: pointer;
+    transition: transform 0.3s ease;
+  }
+
+  .swap:hover {
+    transform: rotate(180deg);
+    border-color: var(--navy);
+  }
+
+  .form-error {
+    margin-top: 14px;
+    color: #b3261e;
+    font-weight: 600;
+    font-size: 0.9375rem;
+  }
+
+  /* Tear-off stub */
+  .pass-stub {
+    position: relative;
+    display: grid;
+    align-content: center;
+    gap: 14px;
+    padding: clamp(20px, 3vw, 30px);
+    background: var(--grad-night) var(--night);
+    color: var(--on-night);
+    border-radius: 0 var(--r-l) var(--r-l) 0;
+    border-left: 2px dashed rgb(var(--on-night-muted-rgb) / 0.35);
+    -webkit-mask:
+      radial-gradient(circle at -1px 0, var(--hole)) top / 100% 51% no-repeat,
+      radial-gradient(circle at -1px 100%, var(--hole)) bottom / 100% 51% no-repeat;
+    mask:
+      radial-gradient(circle at -1px 0, var(--hole)) top / 100% 51% no-repeat,
+      radial-gradient(circle at -1px 100%, var(--hole)) bottom / 100% 51% no-repeat;
+  }
+
+  .stub-route {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--font-display);
+  }
+
+  .stub-code {
+    font-size: 2.25rem;
+    font-weight: 760;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    color: #fff;
+    min-width: 3ch;
+  }
+
+  .stub-code:last-child {
+    text-align: right;
+    color: var(--orange-on-night);
+  }
+
+  .stub-route :global(.stub-plane) {
+    color: var(--orange);
+    transform: rotate(45deg);
+    flex: none;
+  }
+
+  .stub-meta {
+    font-size: 0.9375rem;
+    color: var(--on-night-muted);
+  }
+
+  .stub-btn {
+    width: 100%;
+  }
+
+  .stub-alt {
+    justify-self: center;
+    padding: 6px 8px;
+    border: 0;
+    background: none;
+    color: var(--on-night);
+    font-weight: 600;
+    font-size: 0.9375rem;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-color: rgb(var(--on-night-rgb) / 0.4);
+    cursor: pointer;
+  }
+
+  .stub-note {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--on-night-muted);
+  }
+
+  .stub-note a {
+    color: #fff;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 900px) {
+    .pass {
+      grid-template-columns: 1fr;
+    }
+    .pass-main {
+      border-radius: var(--r-l) var(--r-l) 0 0;
+      background:
+        radial-gradient(circle at 0 calc(100% - 1px), var(--paper-hole)) left / 51% 100% no-repeat,
+        radial-gradient(circle at 100% calc(100% - 1px), var(--paper-hole)) right / 51% 100% no-repeat;
+    }
+    .pass-stub {
+      border-left: 0;
+      border-top: 2px dashed rgb(var(--on-night-muted-rgb) / 0.35);
+      border-radius: 0 0 var(--r-l) var(--r-l);
+      -webkit-mask:
+        radial-gradient(circle at 0 -1px, var(--hole)) left / 51% 100% no-repeat,
+        radial-gradient(circle at 100% -1px, var(--hole)) right / 51% 100% no-repeat;
+      mask:
+        radial-gradient(circle at 0 -1px, var(--hole)) left / 51% 100% no-repeat,
+        radial-gradient(circle at 100% -1px, var(--hole)) right / 51% 100% no-repeat;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .pass-top {
+      align-items: stretch;
+    }
+    .trip-type {
+      display: flex;
+      width: 100%;
+    }
+    .trip-type label {
+      flex: 1;
+    }
+    .trip-type span {
+      width: 100%;
+      justify-content: center;
+      padding: 9px 8px;
+      font-size: 0.875rem;
+      white-space: nowrap;
+    }
+    .fields {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'from swap'
+        'to to'
+        'depart depart'
+        'return return'
+        'pax pax'
+        'name name'
+        'notes notes';
+    }
+    .swap {
+      transform: rotate(90deg);
+      margin-bottom: 4px;
+    }
+    .swap:hover {
+      transform: rotate(270deg);
+    }
+  }
+
+  @media (max-width: 380px) {
+    .trip-type span :global(svg) {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  const iso = (d: Date) => {
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${d.getFullYear()}-${m}-${day}`;
+  };
+
+  const pretty = (value: string) => {
+    if (!value) return '';
+    const [y, m, d] = value.split('-').map(Number);
+    return `${d} ${MONTHS[m - 1]} ${y}`;
+  };
+
+  const codeOf = (value: string) => {
+    const match = value.match(/\(([A-Za-z]{3})\)/);
+    if (match) return match[1].toUpperCase();
+    const letters = value.replace(/[^A-Za-z]/g, '');
+    return letters ? letters.slice(0, 3).toUpperCase() : '???';
+  };
+
+  document.querySelectorAll<HTMLFormElement>('[data-enquiry]').forEach((form) => {
+    const $ = <T extends HTMLElement>(sel: string) => form.querySelector(sel) as T;
+    const from = $<HTMLInputElement>('[data-from]');
+    const to = $<HTMLInputElement>('[data-to]');
+    const depart = $<HTMLInputElement>('[data-depart]');
+    const ret = $<HTMLInputElement>('[data-return]');
+    const pax = $<HTMLInputElement>('[data-pax]');
+    const name = $<HTMLInputElement>('[data-name]');
+    const notes = $<HTMLInputElement>('[data-notes]');
+    const error = $<HTMLElement>('[data-error]');
+    const stubFrom = $<HTMLElement>('[data-stub-from]');
+    const stubTo = $<HTMLElement>('[data-stub-to]');
+    const stubDate = $<HTMLElement>('[data-stub-date]');
+    const stubPax = $<HTMLElement>('[data-stub-pax]');
+
+    const today = iso(new Date());
+    depart.min = today;
+    ret.min = today;
+
+    const sync = () => {
+      stubFrom.textContent = codeOf(from.value);
+      stubTo.textContent = codeOf(to.value);
+      stubDate.textContent = depart.value ? pretty(depart.value) + (ret.value ? ` to ${pretty(ret.value)}` : '') : 'Pick a date';
+      const n = Math.max(1, parseInt(pax.value, 10) || 1);
+      stubPax.textContent = `${n} traveller${n === 1 ? '' : 's'}`;
+      ret.min = depart.value || today;
+    };
+
+    form.addEventListener('input', (e) => {
+      const target = e.target as HTMLInputElement;
+      if (target.getAttribute('aria-invalid') === 'true' && target.value) target.removeAttribute('aria-invalid');
+      sync();
+    });
+
+    $<HTMLButtonElement>('[data-swap]').addEventListener('click', () => {
+      [from.value, to.value] = [to.value, from.value];
+      sync();
+    });
+
+    const validate = () => {
+      const problems: { input: HTMLInputElement; message: string }[] = [];
+      form.querySelectorAll<HTMLInputElement>('input').forEach((i) => i.removeAttribute('aria-invalid'));
+      if (!from.value.trim()) problems.push({ input: from, message: 'Enter where you are travelling from.' });
+      if (!to.value.trim()) problems.push({ input: to, message: 'Enter where you want to go.' });
+      if (!depart.value) problems.push({ input: depart, message: 'Choose a departure date.' });
+      else if (depart.value < today) problems.push({ input: depart, message: 'Choose a departure date from today onwards.' });
+      if (ret.value && depart.value && ret.value < depart.value)
+        problems.push({ input: ret, message: 'The return date must be on or after the departure date.' });
+      const n = parseInt(pax.value, 10);
+      if (!n || n < 1) problems.push({ input: pax, message: 'Enter the number of travellers (at least 1).' });
+      if (!name.value.trim()) problems.push({ input: name, message: 'Enter your name so we know who to reply to.' });
+
+      if (problems.length) {
+        problems.forEach((p) => p.input.setAttribute('aria-invalid', 'true'));
+        error.textContent = problems[0].message;
+        error.hidden = false;
+        problems[0].input.focus();
+        return false;
+      }
+      error.hidden = true;
+      return true;
+    };
+
+    const message = () => {
+      const trip = (form.querySelector('[data-trip]:checked') as HTMLInputElement | null)?.value ?? 'Flight ticket';
+      const lines = [
+        `Hi Fly Guide, I would like a quote.`,
+        ``,
+        `Trip: ${trip}`,
+        `From: ${from.value.trim()}`,
+        `To: ${to.value.trim()}`,
+        `Departure: ${pretty(depart.value)}`,
+        `Return: ${ret.value ? pretty(ret.value) : 'One way / not decided'}`,
+        `Travellers: ${parseInt(pax.value, 10) || 1}`,
+        `Name: ${name.value.trim()}`,
+      ];
+      if (notes.value.trim()) lines.push(`Notes: ${notes.value.trim()}`);
+      return lines.join('\n');
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!validate()) return;
+      const url = `https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(message())}`;
+      const win = window.open(url, '_blank');
+      if (win) win.opener = null;
+      else window.location.href = url;
+    });
+
+    $<HTMLButtonElement>('[data-email-btn]').addEventListener('click', () => {
+      if (!validate()) return;
+      const subject = `Trip enquiry: ${from.value.trim()} to ${to.value.trim()}`;
+      window.location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message())}`;
+    });
+
+    sync();
+  });
+</script>

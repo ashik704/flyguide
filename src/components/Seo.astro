@@ -1,0 +1,149 @@
+---
+import { business, mapsUrl, socialLinks } from '../config/site';
+import { destinations } from '../data/destinations';
+
+export interface Breadcrumb {
+  name: string;
+  path: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  /** Path or absolute URL of the share image */
+  image?: string;
+  imageAlt?: string;
+  type?: 'website' | 'article';
+  noindex?: boolean;
+  breadcrumbs?: Breadcrumb[];
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /** Use the title exactly as given, without the brand suffix */
+  rawTitle?: boolean;
+}
+
+const {
+  title,
+  description,
+  image = '/og-image.jpg',
+  imageAlt = 'Fly Guide Travel and Tours: flight tickets and holiday packages from Pazhayannur, Thrissur',
+  type = 'website',
+  noindex = false,
+  breadcrumbs,
+  jsonLd,
+  rawTitle = false,
+} = Astro.props;
+
+const site = Astro.site ?? new URL(Astro.url.origin);
+const path = Astro.url.pathname.endsWith('/') || Astro.url.pathname.includes('.') ? Astro.url.pathname : `${Astro.url.pathname}/`;
+const canonical = new URL(path, site).href;
+const imageUrl = new URL(image, site).href;
+// Keep titles near 60 characters so search results show them in full.
+const fullTitle = rawTitle
+  ? title
+  : title.length + business.name.length + 3 <= 62
+    ? `${title} | ${business.name}`
+    : `${title} | ${business.shortName}`;
+const siteUrl = new URL('/', site).href;
+
+const agency = {
+  '@context': 'https://schema.org',
+  '@type': 'TravelAgency',
+  '@id': `${siteUrl}#agency`,
+  name: business.name,
+  alternateName: ['Fly Guide', 'Flyguide Travel and Tours', 'Fly Guide Tours'],
+  url: siteUrl,
+  logo: new URL('/icon-512.png', site).href,
+  image: new URL('/og-image.jpg', site).href,
+  description:
+    'Travel agency in Pazhayannur, Thrissur, Kerala, booking domestic and international flight tickets and planning holiday packages, group tours, Kerala trips and houseboat cruises.',
+  email: business.email,
+  telephone: business.phones[0].tel,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: `${business.address.floor}, ${business.address.building}, ${business.address.street} (${business.address.landmark})`,
+    addressLocality: business.address.locality,
+    addressRegion: business.address.region,
+    postalCode: business.address.postalCode,
+    addressCountry: business.address.country,
+  },
+  hasMap: mapsUrl,
+  areaServed: [
+    { '@type': 'State', name: 'Kerala' },
+    { '@type': 'Country', name: 'India' },
+  ],
+  founder: business.founders.map((f) => ({ '@type': 'Person', name: f.fullName, jobTitle: f.role })),
+  contactPoint: business.phones.map((p) => ({
+    '@type': 'ContactPoint',
+    telephone: p.tel,
+    contactType: 'customer service',
+    areaServed: 'IN',
+    availableLanguage: business.languages,
+  })),
+  knowsAbout: [
+    'Flight ticket booking',
+    'International holiday packages',
+    'Group tours',
+    'Kerala houseboat cruises',
+    ...destinations.map((d) => d.name),
+  ],
+  sameAs: socialLinks.map((s) => s.url),
+};
+
+const website = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${siteUrl}#website`,
+  url: siteUrl,
+  name: business.name,
+  inLanguage: 'en-IN',
+  publisher: { '@id': `${siteUrl}#agency` },
+};
+
+const crumbs =
+  breadcrumbs && breadcrumbs.length
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [{ name: 'Home', path: '/' }, ...breadcrumbs].map((b, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          name: b.name,
+          item: new URL(b.path, site).href,
+        })),
+      }
+    : null;
+
+const extra = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const graph = [agency, website, ...(crumbs ? [crumbs] : []), ...extra];
+// Escape "<" so JSON can never close the script tag early.
+const json = (data: unknown) => JSON.stringify(data).replace(/</g, '\\u003c');
+---
+
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+<meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'} />
+
+<meta property="og:site_name" content={business.name} />
+<meta property="og:locale" content="en_IN" />
+<meta property="og:type" content={type} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={imageUrl} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={imageAlt} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageUrl} />
+
+<meta name="geo.region" content="IN-KL" />
+<meta name="geo.placename" content={`${business.address.locality}, ${business.address.district}, Kerala`} />
+<meta name="author" content={business.name} />
+<meta name="format-detection" content="telephone=no" />
+<link rel="alternate" hreflang="en-IN" href={canonical} />
+<link rel="alternate" hreflang="x-default" href={canonical} />
+
+{graph.map((data) => <script is:inline type="application/ld+json" set:html={json(data)} />)}

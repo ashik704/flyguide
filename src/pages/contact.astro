@@ -1,0 +1,252 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import TripEnquiry from '../components/TripEnquiry.astro';
+import MapEmbed from '../components/MapEmbed.astro';
+import Icon from '../components/Icon.astro';
+import { business, fullAddress, mapsUrl, socialLinks, whatsappLink } from '../config/site';
+
+const site = Astro.site ?? new URL(Astro.url.origin);
+const contactSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  name: `Contact ${business.name}`,
+  url: new URL('/contact/', site).href,
+  mainEntity: { '@id': `${new URL('/', site).href}#agency` },
+};
+const breadcrumbs = [{ name: 'Contact', path: '/contact/' }];
+const socialLabel: Record<string, string> = {
+  instagram: 'Instagram',
+  whatsappChannel: 'WhatsApp channel',
+  facebook: 'Facebook',
+  youtube: 'YouTube',
+};
+---
+
+<Base
+  title="Contact Us"
+  description={`Contact Fly Guide Travel and Tours, Pazhayannur, Thrissur. Call ${business.phones[0].display} or ${business.phones[1].display}, WhatsApp us, or email ${business.email}.`}
+  breadcrumbs={breadcrumbs}
+  jsonLd={contactSchema}
+>
+  <PageHero
+    title="Talk to us about your trip"
+    lead="Call, send a WhatsApp message, email, or visit the office. Tell us where you want to go and when."
+    breadcrumbs={breadcrumbs}
+  />
+
+  <section class="section contact-section">
+    <div class="container">
+      <ul class="channels">
+        {
+          business.phones.map((p) => (
+            <li>
+              <a class="channel" data-tilt="soft" href={`tel:${p.tel}`}>
+                <span class="channel-icon">
+                  <Icon name="phone" />
+                </span>
+                <span class="channel-label">Call {p.person}</span>
+                <span class="channel-value">{p.display}</span>
+                <span class="card-light" aria-hidden="true"></span>
+              </a>
+            </li>
+          ))
+        }
+        <li>
+          <a class="channel" data-tilt="soft" href={whatsappLink('Hi Fly Guide, I would like to plan a trip.')} target="_blank" rel="noopener">
+            <span class="channel-icon wa">
+              <Icon name="whatsapp" />
+            </span>
+            <span class="channel-label">WhatsApp</span>
+            <span class="channel-value">{business.phones[0].display}</span>
+            <span class="card-light" aria-hidden="true"></span>
+          </a>
+        </li>
+        <li>
+          <a class="channel" data-tilt="soft" href={`mailto:${business.email}`}>
+            <span class="channel-icon">
+              <Icon name="mail" />
+            </span>
+            <span class="channel-label">Email</span>
+            <span class="channel-value">
+              {business.email.split('@')[0]}@<wbr />{business.email.split('@')[1]}
+            </span>
+            <span class="card-light" aria-hidden="true"></span>
+          </a>
+        </li>
+      </ul>
+
+      {
+        socialLinks.length > 0 && (
+          <div class="socials">
+            <span>Follow us:</span>
+            {socialLinks.map((s) => (
+              <a href={s.url} target="_blank" rel="noopener">
+                {socialLabel[s.key] ?? s.key}
+              </a>
+            ))}
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  <section class="section section--cloud" id="enquire">
+    <div class="container">
+      <TripEnquiry id="contact-plan" heading="Send a trip enquiry" />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container visit">
+      <div class="visit-text">
+        <h2>Visit the office</h2>
+        <address>
+          <strong>{business.name}</strong>
+          {fullAddress}, India
+        </address>
+        <a class="btn btn--navy" href={mapsUrl} target="_blank" rel="noopener">
+          <Icon name="pin" />
+          Get directions
+        </a>
+      </div>
+      <MapEmbed />
+    </div>
+  </section>
+</Base>
+
+<style>
+  .contact-section {
+    padding-top: clamp(40px, 6vw, 64px);
+  }
+
+  .channels {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .channel {
+    position: relative;
+    display: grid;
+    gap: 6px;
+    height: 100%;
+    padding: 24px;
+    border-radius: var(--r-l);
+    background: var(--paper);
+    box-shadow: 0 0 0 1px var(--line);
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  /* Motion: gentle tilt and lift from data-tilt="soft" (src/scripts/card-motion.ts) */
+  .channel:hover,
+  .channel:focus-visible {
+    background: var(--night);
+    color: #fff;
+  }
+
+  .channel-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: var(--navy);
+    color: #fff;
+    margin-bottom: 10px;
+    transition:
+      rotate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+      scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .channel.is-hot .channel-icon {
+    rotate: -10deg;
+    scale: 1.12;
+  }
+
+  .channel-icon.wa {
+    background: #1fa855;
+  }
+
+  .channel-label {
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .channel:hover .channel-label,
+  .channel:focus-visible .channel-label {
+    color: var(--on-night-muted);
+  }
+
+  .channel-value {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+    align-items: center;
+  }
+
+  .socials span {
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .socials a {
+    font-weight: 650;
+    color: var(--navy);
+  }
+
+  .visit {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(32px, 5vw, 72px);
+    align-items: center;
+  }
+
+  .visit-text {
+    display: grid;
+    gap: 20px;
+    justify-items: start;
+  }
+
+  address {
+    display: grid;
+    gap: 4px;
+    font-style: normal;
+    font-size: var(--step-1);
+    color: var(--muted);
+  }
+
+  address strong {
+    color: var(--ink);
+  }
+
+  @media (max-width: 1000px) {
+    .channels {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 860px) {
+    .visit {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .channels {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

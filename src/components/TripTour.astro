@@ -1,0 +1,356 @@
+---
+// "Where our trips go": a tour of the itineraries as white 3D models, one per trip (laptops and desktops).
+// The section is held on screen while scrolling moves from trip to trip (src/scripts/trip-tour.ts and
+// src/scripts/tour-scene.ts). Phones, reduced motion and browsers without WebGL see a short band instead.
+// The order here is the order of the tour; each trip names the model shown for it.
+// The still picture is a capture of the tour's opening view (recapture it if the scene changes).
+import { Picture } from 'astro:assets';
+import Icon from './Icon.astro';
+import poster from '../assets/tour/tour-overview.jpg';
+import { itineraries, itineraryUrl, nightsDays } from '../data/itineraries';
+import type { TourModel } from '../scripts/tour-scene';
+
+const tour: [slug: string, model: TourModel][] = [
+  ['kochi-day-trip', 'fishingNet'],
+  ['explore-kerala', 'munnar'],
+  ['lakshadweep', 'island'],
+  ['goa', 'lighthouse'],
+  ['bangalore', 'vidhanaSoudha'],
+  ['hyderabad', 'charminar'],
+  ['varanasi-prayagraj-ayodhya', 'shikhara'],
+  ['kashmir', 'kashmir'],
+  ['dubai', 'burj'],
+  ['thailand', 'watArun'],
+  ['malaysia', 'petronas'],
+  ['vietnam', 'goldenBridge'],
+  ['europe', 'europe'],
+];
+const stops = tour.map(([slug, model]) => {
+  const it = itineraries.find((x) => x.slug === slug);
+  if (!it) throw new Error(`TripTour: no itinerary "${slug}"`);
+  return { it, model };
+});
+---
+
+<section class="tour" data-tour aria-labelledby="tour-title" style={`--stops:${stops.length}`}>
+  <div class="tour-stage" data-tour-stage>
+    <div class="tour-poster" aria-hidden="true">
+      <Picture
+        src={poster}
+        alt=""
+        widths={[480, 768, 1080, 1440, 1920]}
+        sizes="100vw"
+        formats={['avif', 'webp']}
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+    <canvas class="tour-canvas" data-tour-canvas aria-hidden="true"></canvas>
+    <div class="container tour-grid">
+      <div class="tour-panel">
+        <div class="tour-item tour-intro is-on" data-tour-item="0">
+          <h2 id="tour-title">Where our trips go</h2>
+          <p>Scroll to visit each trip, from Kochi to Paris.</p>
+        </div>
+        <ol class="tour-list">
+          {
+            stops.map(({ it, model }, i) => (
+              <li class="tour-item" data-tour-item={i + 1} data-tour-model={model}>
+                <p class="tour-count">
+                  Trip {i + 1} of {stops.length}
+                </p>
+                <h3>{it.name}</h3>
+                <p class="tour-days">{nightsDays(it)}</p>
+                <p class="tour-summary">{it.summary}</p>
+                <a class="tour-link" href={itineraryUrl(it)}>
+                  See the day plan
+                  <Icon name="arrow" size={18} />
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </div>
+    <a class="tour-skip" href="#all-itineraries">Skip to all trips</a>
+    <p class="tour-cue" aria-hidden="true">
+      Scroll down
+      <Icon name="chevron-down" size={18} />
+    </p>
+    <span class="tour-bar" aria-hidden="true"></span>
+  </div>
+</section>
+
+<script>
+  import { initTripTour } from '../scripts/trip-tour';
+  const tour = document.querySelector<HTMLElement>('[data-tour]');
+  if (tour) initTripTour(tour);
+</script>
+
+<style>
+  /* Phones, small tablets, reduced motion, no JavaScript: a short band with the heading and a still
+     picture of the models (the trip cards below list every trip) */
+  .tour {
+    position: relative;
+    background: linear-gradient(180deg, #121848 0%, #2a3490 100%);
+    color: var(--on-night);
+    padding-top: clamp(48px, 8vw, 72px);
+  }
+
+  .tour-stage {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tour-intro h2 {
+    color: #fff;
+    font-size: var(--step-3);
+  }
+
+  .tour-intro p,
+  .tour-list,
+  .tour-canvas,
+  .tour-skip,
+  .tour-cue,
+  .tour-bar {
+    display: none;
+  }
+
+  .tour-poster {
+    order: 2;
+    margin-top: 20px;
+  }
+
+  .tour-poster :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: min(70vh, 640px);
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: 62% 60%;
+    /* blends into the band above */
+    mask-image: linear-gradient(180deg, transparent 0, #000 22%);
+  }
+
+  @media (min-width: 961px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .tour {
+      display: block;
+      padding-top: 0;
+      position: relative;
+      /* one screen, plus a stretch of scrolling for each trip */
+      height: calc(100svh + var(--stops) * 36svh);
+      background: linear-gradient(180deg, #121848 0%, #2a3490 100%);
+      color: var(--on-night);
+    }
+
+    .tour-stage {
+      display: block;
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #121848 0%, #2a3490 100%);
+    }
+
+    /* the still picture shows until the 3D models are ready, then the canvas fades in over it */
+    .tour-poster {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+    }
+
+    .tour-poster :global(picture),
+    .tour-poster :global(img) {
+      width: 100%;
+      height: 100%;
+      max-height: none;
+      aspect-ratio: auto;
+      object-fit: cover;
+      object-position: 50% 50%;
+      mask-image: none;
+    }
+
+    .tour-intro p,
+    .tour-list,
+    .tour-canvas,
+    .tour-bar {
+      display: block;
+    }
+
+    .tour-skip,
+    .tour-cue {
+      display: inline-flex;
+    }
+
+    .tour-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+    }
+
+    .tour.is-3d .tour-canvas {
+      opacity: 1;
+    }
+
+    /* keeps the text readable over the models, and darkens the top a little for depth */
+    .tour-stage::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgb(14 18 60 / 0.82) 0%, rgb(14 18 60 / 0.55) 28%, transparent 52%),
+        linear-gradient(180deg, rgb(14 18 60 / 0.6) 0%, transparent 38%);
+      pointer-events: none;
+    }
+
+    .tour-grid {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: grid;
+      align-items: center;
+    }
+
+    .tour-panel {
+      position: relative;
+      width: min(30rem, 36%);
+      min-height: 22rem;
+    }
+
+    .tour-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .tour-item {
+      position: absolute;
+      inset: 0 0 auto 0;
+      display: grid;
+      gap: 12px;
+      justify-items: start;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(14px);
+      transition:
+        opacity 0.45s ease,
+        transform 0.45s ease,
+        visibility 0s 0.45s;
+    }
+
+    .tour-item.is-on {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition:
+        opacity 0.5s ease 0.1s,
+        transform 0.5s ease 0.1s,
+        visibility 0s;
+    }
+
+    .tour-intro h2 {
+      color: #fff;
+      font-size: var(--step-4);
+    }
+
+    .tour-intro p {
+      font-size: var(--step-1);
+      color: var(--on-night-muted);
+    }
+
+    .tour-count {
+      font-size: 0.9375rem;
+      font-weight: 650;
+      color: var(--orange-on-night);
+    }
+
+    .tour-item h3 {
+      color: #fff;
+      font-size: var(--step-4);
+      line-height: 1.05;
+    }
+
+    .tour-days {
+      font-weight: 650;
+      color: #fff;
+    }
+
+    .tour-summary {
+      color: var(--on-night-muted);
+      line-height: 1.55;
+    }
+
+    .tour-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      font-weight: 650;
+      color: #fff;
+      text-underline-offset: 4px;
+    }
+
+    .tour-link:hover {
+      color: var(--orange-on-night);
+    }
+
+    .tour-skip {
+      position: absolute;
+      z-index: 2;
+      right: var(--gutter);
+      top: calc(var(--header-h) + 28px);
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgb(var(--on-night-rgb) / 0.35);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: #fff;
+      text-decoration: none;
+      background: rgb(14 18 60 / 0.35);
+    }
+
+    .tour-skip:hover {
+      background: rgb(14 18 60 / 0.6);
+    }
+
+    .tour-cue {
+      position: absolute;
+      z-index: 2;
+      left: 50%;
+      bottom: 28px;
+      translate: -50% 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--on-night);
+      transition: opacity 0.4s ease;
+    }
+
+    .tour.is-finished .tour-cue {
+      opacity: 0;
+    }
+
+    .tour-bar {
+      position: absolute;
+      z-index: 2;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 3px;
+      background: var(--orange);
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+    }
+
+    /* no WebGL or data saver: the tour is left out (the trip cards below cover it) */
+    .tour.no-3d {
+      display: none;
+    }
+  }
+</style>

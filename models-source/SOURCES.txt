@@ -1,0 +1,13 @@
+Original 3D files for the itineraries page tour (not published; the website uses
+src/assets/models/landmarks.glb, built from these: merged, simplified and compressed).
+
+burj_khalifa.glb          "Burj Khalifa" by NanoRay, CC BY 4.0
+                          https://sketchfab.com/3d-models/burj-khalifa-5c82941a56cc49a9918effce9d20ca82
+petronas_twin_towers.glb  "Petronas Twin Towers" by NanoRay, CC BY 4.0
+                          https://sketchfab.com/3d-models/petronas-twin-towers-4111f3de53f24ab0a9547205723665b1
+big_ben.stl               "Big Ben" by Microsoft, CC BY 4.0, via Wikimedia Commons
+                          https://commons.wikimedia.org/wiki/File:Big_Ben.stl
+eiffel.stl                "Eiffel Tower LOW POLY" by ingoenius (Blend Swap), CC0, via Wikimedia Commons
+                          https://commons.wikimedia.org/wiki/File:Eiffel.stl
+
+All are credited on the website's Credits page (/credits/). Keep that list in step if a model changes.

@@ -1,0 +1,338 @@
+---
+import { Picture } from 'astro:assets';
+import Icon from './Icon.astro';
+import { galleryPhotos } from '../data/gallery';
+
+const items = galleryPhotos.slice(0, 10);
+---
+
+<div class="ring-stage" data-ring style={`--n:${items.length}`}>
+  <ul class="ring" data-ring-track aria-label="Photos from our travellers' trips">
+    {
+      items.map((p, i) => (
+        <li class="ring-item" style={`--i:${i}`} data-ring-item>
+          <a href={p.destination ? `/destinations/${p.destination}/` : '/gallery/'} draggable="false">
+            <Picture
+              src={p.image}
+              alt={p.alt}
+              widths={[300, 560]}
+              sizes="(max-width: 640px) 200px, 280px"
+              formats={['avif', 'webp']}
+              loading="lazy"
+              decoding="async"
+              draggable="false"
+            />
+            <span class="ring-caption">{p.caption}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <div class="ring-controls">
+    <button type="button" class="ring-btn" data-ring-prev aria-label="Previous photo">
+      <Icon name="chevron-left" />
+    </button>
+    <button type="button" class="ring-btn" data-ring-next aria-label="Next photo">
+      <Icon name="chevron-right" />
+    </button>
+  </div>
+</div>
+
+<style>
+  .ring-stage {
+    --w: clamp(196px, 21vw, 272px);
+    --h: calc(var(--w) * 1.3);
+    --r: calc(var(--w) * 1.62);
+    position: relative;
+    height: calc(var(--h) + 110px);
+    perspective: 1900px;
+    perspective-origin: 50% 40%;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+
+  .ring-stage.is-dragging {
+    cursor: grabbing;
+  }
+
+  .ring {
+    position: absolute;
+    left: 50%;
+    top: 20px;
+    width: var(--w);
+    height: var(--h);
+    margin: 0 0 0 calc(var(--w) / -2);
+    padding: 0;
+    list-style: none;
+    transform-style: preserve-3d;
+    transform: translateZ(calc(var(--r) * -1)) rotateY(var(--angle, 0deg));
+  }
+
+  .ring-item {
+    position: absolute;
+    inset: 0;
+    transform: rotateY(calc(var(--i) * 360deg / var(--n))) translateZ(var(--r));
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .ring-item a {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--r-m);
+    overflow: hidden;
+    background: var(--night-2);
+    box-shadow: 0 30px 50px -30px rgb(var(--night-rgb) / 0.7);
+    color: #fff;
+    text-decoration: none;
+    -webkit-user-drag: none;
+  }
+
+  .ring-item a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--night);
+    opacity: calc(var(--dim, 0) * 0.55);
+    pointer-events: none;
+  }
+
+  .ring-item :global(picture),
+  .ring-item :global(img) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .ring-item :global(img) {
+    object-fit: cover;
+    pointer-events: none;
+  }
+
+  .ring-caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 40px 14px 14px;
+    background: linear-gradient(180deg, transparent, rgb(var(--deep-rgb) / 0.86));
+    font-weight: 650;
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+
+  .ring-controls {
+    position: absolute;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 12px;
+  }
+
+  .ring-btn {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line-strong);
+    background: var(--paper);
+    color: var(--navy);
+    cursor: pointer;
+    transition:
+      background 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .ring-btn:hover {
+    background: var(--navy);
+    color: #fff;
+  }
+</style>
+
+<script>
+  const stage = document.querySelector<HTMLElement>('[data-ring]');
+
+  if (stage) {
+    const track = stage.querySelector('[data-ring-track]') as HTMLElement;
+    const items = Array.from(stage.querySelectorAll<HTMLElement>('[data-ring-item]'));
+    const n = items.length;
+    const step = 360 / n;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let angle = 0;
+    let target: number | null = null;
+    let velocity = 0;
+    let dragging = false;
+    let moved = 0;
+    let lastX = 0;
+    let paused = false;
+    let visible = false;
+    let raf = 0;
+    let lastInteraction = 0;
+    let pointerId = 0;
+    let captured = false;
+
+    const setRadius = () => {
+      const w = items[0].offsetWidth;
+      const r = w / 2 / Math.tan(Math.PI / n) + Math.max(16, w * 0.12);
+      stage.style.setProperty('--r', `${r.toFixed(1)}px`);
+    };
+
+    const apply = () => {
+      track.style.setProperty('--angle', `${angle.toFixed(2)}deg`);
+      items.forEach((item, i) => {
+        let rel = (((i * step + angle) % 360) + 540) % 360 - 180;
+        const dim = Math.min(1, Math.abs(rel) / 100);
+        item.style.setProperty('--dim', dim.toFixed(3));
+        const front = Math.abs(rel) < step / 2;
+        const link = item.querySelector('a');
+        if (link) link.tabIndex = front || Math.abs(rel) < 90 ? 0 : -1;
+        item.setAttribute('aria-hidden', Math.abs(rel) < 90 ? 'false' : 'true');
+      });
+    };
+
+    const tick = () => {
+      raf = 0;
+      if (!dragging) {
+        if (target !== null) {
+          const diff = target - angle;
+          angle += diff * 0.12;
+          if (Math.abs(diff) < 0.05) {
+            angle = target;
+            target = null;
+          }
+        } else if (Math.abs(velocity) > 0.01) {
+          angle += velocity;
+          velocity *= 0.92;
+          if (Math.abs(velocity) <= 0.01) target = Math.round(angle / step) * step;
+        } else if (!reduced && !paused && performance.now() - lastInteraction > 2500) {
+          angle -= 0.07;
+        }
+      }
+      apply();
+      const busy = dragging || target !== null || Math.abs(velocity) > 0.01 || (!reduced && !paused);
+      if (visible && !document.hidden && busy) raf = requestAnimationFrame(tick);
+    };
+
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
+
+    const goTo = (deg: number) => {
+      target = deg;
+      velocity = 0;
+      lastInteraction = performance.now();
+      kick();
+    };
+
+    const nearestSnap = () => Math.round(angle / step) * step;
+
+    stage.querySelector('[data-ring-prev]')?.addEventListener('click', () => goTo(nearestSnap() + step));
+    stage.querySelector('[data-ring-next]')?.addEventListener('click', () => goTo(nearestSnap() - step));
+
+    stage.addEventListener('pointerdown', (e) => {
+      moved = 0;
+      if ((e.target as HTMLElement).closest('button')) return;
+      dragging = true;
+      moved = 0;
+      lastX = e.clientX;
+      velocity = 0;
+      target = null;
+      pointerId = e.pointerId;
+      captured = false;
+      kick();
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      lastX = e.clientX;
+      moved += Math.abs(dx);
+      // Capture only once this is clearly a drag, so plain clicks still open the link.
+      if (!captured && moved > 6) {
+        captured = true;
+        stage.classList.add('is-dragging');
+        try {
+          stage.setPointerCapture(pointerId);
+        } catch {}
+      }
+      velocity = dx * 0.22;
+      angle += velocity;
+      lastInteraction = performance.now();
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      stage.classList.remove('is-dragging');
+      lastInteraction = performance.now();
+      kick();
+    };
+    stage.addEventListener('pointerup', end);
+    stage.addEventListener('pointercancel', end);
+    stage.addEventListener(
+      'click',
+      (e) => {
+        if (moved > 6) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      true,
+    );
+
+    // Keyboard focus brings that photo to the front
+    items.forEach((item, i) => {
+      item.addEventListener('focusin', () => {
+        const base = -i * step;
+        const k = Math.round((angle - base) / 360);
+        goTo(base + k * 360);
+      });
+    });
+
+    stage.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') paused = true;
+    });
+    stage.addEventListener('pointerleave', () => {
+      paused = false;
+      kick();
+    });
+    stage.addEventListener('focusin', () => (paused = true));
+    stage.addEventListener('focusout', () => {
+      paused = false;
+      kick();
+    });
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) kick();
+    }).observe(stage);
+
+    // Turn the ring as the page scrolls past it
+    let lastScroll = window.scrollY;
+    window.addEventListener(
+      'scroll',
+      () => {
+        const y = window.scrollY;
+        if (visible && !reduced && !dragging) {
+          angle -= (y - lastScroll) * 0.12;
+          target = null;
+          kick();
+        }
+        lastScroll = y;
+      },
+      { passive: true },
+    );
+    document.addEventListener('visibilitychange', kick);
+    new ResizeObserver(() => {
+      setRadius();
+      apply();
+    }).observe(stage);
+
+    setRadius();
+    apply();
+  }
+</script>

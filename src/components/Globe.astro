@@ -1,0 +1,224 @@
+---
+// Interactive 3D globe. A still image of the same globe shows first; three.js loads on the
+// visitor's first interaction (move, scroll, touch, key) so it never delays the first paint.
+// Devices without WebGL, or with data saver on, keep the still image.
+import { Picture } from 'astro:assets';
+import poster from '../assets/brand/globe-poster.png';
+const home = { code: 'COK', name: 'Kochi', lat: 10.152, lng: 76.392 };
+const places = [
+  { code: 'KUL', name: 'Kuala Lumpur', lat: 2.746, lng: 101.71, label: true },
+  { code: 'BKK', name: 'Bangkok', lat: 13.69, lng: 100.75, label: true },
+  { code: 'CAI', name: 'Cairo', lat: 30.12, lng: 31.41, label: true },
+  { code: 'MLE', name: 'Malé', lat: 4.19, lng: 73.53, label: true, below: true },
+  { code: 'DEL', name: 'Delhi', lat: 28.56, lng: 77.1, label: true },
+  { code: 'VNS', name: 'Varanasi', lat: 25.45, lng: 82.86 },
+  { code: 'JAI', name: 'Jaipur', lat: 26.82, lng: 75.81 },
+  { code: 'GOI', name: 'Goa', lat: 15.38, lng: 73.83 },
+  { code: 'DXB', name: 'Dubai', lat: 25.25, lng: 55.36, label: true },
+];
+---
+
+<div
+  class="globe"
+  data-globe
+  data-home={JSON.stringify(home)}
+  data-places={JSON.stringify(places)}
+  role="img"
+  aria-label="Globe showing flight routes from Kochi to Kuala Lumpur, Bangkok, Cairo, Malé, Delhi, Varanasi, Jaipur, Goa and Dubai"
+>
+  <div class="globe-fallback" aria-hidden="true">
+    <Picture
+      src={poster}
+      alt=""
+      widths={[400, 640, 1040]}
+      sizes="(max-width: 960px) 80vw, 560px"
+      formats={['avif', 'webp']}
+      loading="eager"
+      decoding="async"
+    />
+  </div>
+  <canvas class="globe-canvas" aria-hidden="true"></canvas>
+  <div class="globe-labels" aria-hidden="true"></div>
+  <p class="globe-hint" aria-hidden="true">Drag to turn the globe</p>
+</div>
+
+<style>
+  .globe {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-width: 640px;
+    margin-inline: auto;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .globe::before {
+    content: '';
+    position: absolute;
+    inset: 2%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(var(--glow-rgb) / 0.42) 0%, rgb(var(--glow-rgb) / 0.16) 58%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .globe-fallback {
+    position: absolute;
+    inset: 5%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, #1d2470 0%, #1c1a52 70%, #5a4bd6 100%);
+    transition: opacity 0.9s ease;
+  }
+
+  .globe-fallback :global(picture),
+  .globe-fallback :global(img) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .globe-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.9s ease;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  .globe.is-dragging .globe-canvas {
+    cursor: grabbing;
+  }
+
+  .globe.is-ready .globe-canvas {
+    opacity: 1;
+  }
+
+  .globe.is-ready .globe-fallback {
+    opacity: 0;
+  }
+
+  .globe-labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.8s ease 0.6s;
+  }
+
+  .globe.is-ready .globe-labels {
+    opacity: 1;
+  }
+
+  .globe-labels :global(.globe-label) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgb(var(--night-rgb) / 0.72);
+    border: 1px solid rgb(var(--on-night-muted-rgb) / 0.22);
+    color: var(--on-night);
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+    transition: opacity 0.3s ease;
+    will-change: transform;
+  }
+
+  .globe-labels :global(.globe-label b) {
+    color: var(--orange-on-night);
+    font-weight: 700;
+    margin-right: 2px;
+  }
+
+  .globe-labels :global(.globe-label.is-home) {
+    background: var(--orange);
+    border-color: transparent;
+    color: var(--on-orange);
+    font-weight: 650;
+  }
+
+  .globe-labels :global(.globe-label.is-home b) {
+    color: var(--on-orange);
+  }
+
+  .globe.is-compact .globe-labels :global(.globe-label:not(.is-home)) {
+    display: none;
+  }
+
+  .globe-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--on-night-muted);
+    opacity: 0;
+    transition: opacity 0.6s ease 1.2s;
+    white-space: nowrap;
+  }
+
+  .globe.is-ready .globe-hint {
+    opacity: 0.85;
+  }
+
+  @media (hover: none) {
+    .globe-hint {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  type Place = { code: string; name: string; lat: number; lng: number; label?: boolean };
+
+  const el = document.querySelector<HTMLElement>('[data-globe]');
+
+  function hasWebGL() {
+    try {
+      const c = document.createElement('canvas');
+      return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
+    } catch {
+      return false;
+    }
+  }
+
+  async function boot() {
+    if (!el) return;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData || !hasWebGL()) return;
+
+    const { createGlobe } = await import('../scripts/globe-scene');
+    const globe = createGlobe({
+      container: el,
+      canvas: el.querySelector('canvas') as HTMLCanvasElement,
+      labelLayer: el.querySelector('.globe-labels') as HTMLElement,
+      home: JSON.parse(el.dataset.home as string) as Place,
+      places: JSON.parse(el.dataset.places as string) as Place[],
+      reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    });
+    if (globe) requestAnimationFrame(() => el.classList.add('is-ready'));
+  }
+
+  if (el) {
+    // Start the 3D globe on the first sign of a real visitor, after the page has loaded.
+    const events = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'scroll', 'keydown'] as const;
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      events.forEach((ev) => window.removeEventListener(ev, start));
+      const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number })
+        .requestIdleCallback;
+      if (idle) idle(() => boot(), { timeout: 600 });
+      else setTimeout(boot, 50);
+    };
+    const arm = () => events.forEach((ev) => window.addEventListener(ev, start, { passive: true }));
+    if (document.readyState === 'complete') arm();
+    else window.addEventListener('load', arm, { once: true });
+  }
+</script>

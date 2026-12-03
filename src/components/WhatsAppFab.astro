@@ -1,0 +1,42 @@
+---
+import Icon from './Icon.astro';
+import { whatsappLink } from '../config/site';
+---
+
+<a
+  class="wa-fab"
+  href={whatsappLink('Hi Fly Guide, I would like to plan a trip.')}
+  target="_blank"
+  rel="noopener"
+  aria-label="Chat with Fly Guide on WhatsApp"
+>
+  <Icon name="whatsapp" size={28} />
+</a>
+
+<style>
+  .wa-fab {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 55;
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: #1fa855;
+    color: #fff;
+    box-shadow: 0 12px 28px -10px rgba(10, 60, 30, 0.7);
+    transition: transform 0.2s ease;
+  }
+
+  .wa-fab:hover {
+    transform: scale(1.06);
+  }
+
+  @media print {
+    .wa-fab {
+      display: none;
+    }
+  }
+</style>

@@ -1,0 +1,116 @@
+---
+// A soft blue "world skyline" along the bottom of the destinations page, behind the content:
+// mountains at the back, and the landmarks of the places Fly Guide plans trips to in front, in the
+// same order as the page (International, then India, then Kerala). As you scroll down the page it
+// slides sideways like a trip around the world, the mountains slower than the landmarks.
+// Drawings: src/data/landmarks.ts. Motion: src/scripts/world-skyline.ts (transform only, in step
+// with the smooth scroll). With reduced motion it stands still.
+import { landmarks, ridge, type LandmarkKey } from '../data/landmarks';
+
+const W = 5200; // width of the panorama
+const H = 440; // height above the ground line
+
+// [landmark, centre x, scale]
+const placed: [LandmarkKey, number, number][] = [
+  // International
+  ['maldives', 260, 0.95],
+  ['petronas', 620, 0.85],
+  ['burjKhalifa', 820, 0.8],
+  ['watArun', 1060, 0.9],
+  ['pyramids', 1480, 0.85],
+  ['eiffel', 1880, 0.85],
+  ['colosseum', 2160, 0.9],
+  // India
+  ['tajMahal', 2620, 1],
+  ['hawaMahal', 3000, 0.95],
+  ['goa', 3360, 0.95],
+  // Kerala
+  ['teaHills', 3900, 1],
+  ['wayanad', 4400, 0.9],
+  ['houseboat', 4880, 1],
+];
+
+const back = ridge(W);
+const viewBox = `0 ${-H} ${W} ${H + 24}`;
+---
+
+<div class="skyline" aria-hidden="true" data-skyline>
+  <div class="skyline-rise">
+    <svg class="skyline-layer skyline-back" viewBox={viewBox} preserveAspectRatio="xMinYMax meet" focusable="false" data-skyline-back>
+      <path class="skyline-ridge" d={back.d}></path>
+      <path class="skyline-snow" d={back.snow}></path>
+    </svg>
+    <svg class="skyline-layer skyline-front" viewBox={viewBox} preserveAspectRatio="xMinYMax meet" focusable="false" data-skyline-front>
+      {
+        placed.map(([key, x, s]) => (
+          <path class="skyline-landmark" d={landmarks[key].d} transform={`translate(${x} 0) scale(${s})`} />
+        ))
+      }
+      <rect class="skyline-ground" x="0" y="0" width={W} height="24"></rect>
+    </svg>
+  </div>
+</div>
+
+<style>
+  .skyline {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: -1;
+    height: clamp(170px, 30vh, 300px);
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .skyline-rise {
+    position: absolute;
+    inset: 0;
+  }
+
+  .skyline-layer {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 100%;
+    width: auto;
+    max-width: none;
+    will-change: transform;
+  }
+
+  .skyline-back {
+    height: 84%;
+  }
+
+  .skyline-ridge {
+    fill: rgb(var(--navy-rgb) / 0.09);
+  }
+
+  .skyline-snow {
+    fill: rgb(255 255 255 / 0.55);
+  }
+
+  .skyline-landmark,
+  .skyline-ground {
+    fill: rgb(var(--navy-rgb) / 0.15);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .skyline-rise {
+      animation: skyline-rise 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s both;
+    }
+  }
+
+  @keyframes skyline-rise {
+    from {
+      transform: translateY(40px);
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  import { initWorldSkyline } from '../scripts/world-skyline';
+  const el = document.querySelector<HTMLElement>('[data-skyline]');
+  if (el) initWorldSkyline(el);
+</script>

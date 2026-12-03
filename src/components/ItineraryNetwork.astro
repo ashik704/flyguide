@@ -1,0 +1,357 @@
+---
+// Overview map for the itineraries page: arcs from the office in Pazhayannur, Thrissur, to
+// every itinerary, airline route-map style, in two views (Across India / Abroad) so the
+// places in South India are not crowded together. Each place links to its itinerary.
+import { fitProjection, landDots, curve, type LatLon } from '../lib/route-map';
+import { itineraries, itineraryUrl, stopById, type Itinerary } from '../data/itineraries';
+
+const HOME = { lat: 10.665, lon: 76.425 };
+const W = 640;
+
+interface View {
+  key: string;
+  label: string;
+  H: number;
+  items: Itinerary[];
+  /** extra points that only widen the map, leaving room for labels */
+  room: LatLon[];
+  /** label beside the office dot; none where places crowd around it */
+  homeSide: 'w' | 'none';
+}
+
+const views: View[] = [
+  {
+    key: 'india',
+    label: 'Across India',
+    H: 520,
+    items: itineraries.filter((it) => it.region !== 'international'),
+    room: [{ lat: 20, lon: 90 }],
+    homeSide: 'none',
+  },
+  {
+    key: 'abroad',
+    label: 'Abroad',
+    H: 380,
+    items: itineraries.filter((it) => it.region === 'international'),
+    room: [{ lat: 20, lon: 120 }],
+    homeSide: 'w',
+  },
+];
+
+const pct = (v: number, max: number) => ((v / max) * 100).toFixed(2);
+
+const built = views.map((v) => {
+  const hubs = v.items.map((it) => {
+    const s = stopById(it, it.hub);
+    return { it, lat: s.lat, lon: s.lon, side: it.hubLabel ?? 'e' };
+  });
+  const proj = fitProjection([HOME, ...hubs, ...v.room], W, v.H, 56, 44);
+  const hx = proj.x(HOME.lon);
+  const hy = proj.y(HOME.lat);
+  return {
+    ...v,
+    dots: landDots(proj, W, v.H, 7),
+    home: { left: pct(hx, W), top: pct(hy, v.H) },
+    arcs: hubs
+      .map((h) => curve(hx, hy, proj.x(h.lon), proj.y(h.lat), 0.22, true))
+      .filter((a) => a.length > 14),
+    hubs: hubs.map((h) => ({ ...h, left: pct(proj.x(h.lon), W), top: pct(proj.y(h.lat), v.H) })),
+  };
+});
+---
+
+<figure class="net" data-net>
+  <div class="net-tabs" role="tablist" aria-label="Itinerary map">
+    {
+      built.map((v, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`net-tab-${v.key}`}
+          aria-controls={`net-view-${v.key}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+          data-net-tab={v.key}
+        >
+          {v.label}
+          <span class="net-count">{v.items.length}</span>
+        </button>
+      ))
+    }
+  </div>
+  {
+    built.map((v, i) => (
+      <div
+        class="net-canvas"
+        id={`net-view-${v.key}`}
+        role="tabpanel"
+        aria-labelledby={`net-tab-${v.key}`}
+        style={`aspect-ratio:${W}/${v.H}`}
+        hidden={i !== 0}
+      >
+        <svg viewBox={`0 0 ${W} ${v.H}`} aria-hidden="true" focusable="false">
+          <path class="net-land" d={v.dots} stroke-dasharray="0 7" stroke-width="2.6" />
+          {v.arcs.map((a, k) => (
+            <path class="net-arc" d={a.d} pathLength="1" style={`--i:${k}`} />
+          ))}
+        </svg>
+        <span class="net-home" data-side={v.homeSide} style={`left:${v.home.left}%;top:${v.home.top}%`}>
+          <i />
+          {v.homeSide !== 'none' && <span>Thrissur</span>}
+        </span>
+        {v.hubs.map((h) => (
+          <a class="net-stop" href={itineraryUrl(h.it)} data-side={h.side} style={`left:${h.left}%;top:${h.top}%`}>
+            <i />
+            <span>{h.it.short ?? h.it.name}</span>
+          </a>
+        ))}
+      </div>
+    ))
+  }
+  <figcaption>Orange: our office in Thrissur. Select a place to see its day-by-day plan.</figcaption>
+</figure>
+
+<style>
+  .net {
+    margin: 0;
+    border-radius: var(--r-l);
+    background:
+      radial-gradient(70% 60% at 75% 10%, rgb(var(--glow-rgb) / 0.25), transparent 70%),
+      radial-gradient(50% 50% at 30% 100%, rgb(var(--orange-rgb) / 0.16), transparent 70%),
+      var(--night-2);
+    box-shadow:
+      0 0 0 1px rgb(var(--on-night-rgb) / 0.1),
+      0 40px 80px -40px rgb(0 0 0 / 0.6);
+    overflow: hidden;
+  }
+
+  .net-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 14px 14px 0;
+  }
+
+  .net-tabs button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 6px 14px;
+    border: 1.5px solid rgb(var(--on-night-rgb) / 0.25);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--on-night);
+    font-weight: 650;
+    font-size: 0.9375rem;
+    cursor: pointer;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .net-tabs button:hover {
+    border-color: rgb(var(--on-night-rgb) / 0.5);
+  }
+
+  .net-tabs button[aria-selected='true'] {
+    background: var(--orange);
+    border-color: var(--orange);
+    color: var(--on-orange);
+  }
+
+  .net-count {
+    min-width: 22px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgb(var(--deep-rgb) / 0.35);
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+
+  .net-canvas {
+    position: relative;
+  }
+
+  .net-canvas[hidden] {
+    display: none;
+  }
+
+  .net svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .net-land {
+    fill: none;
+    stroke: rgb(var(--on-night-rgb) / 0.4);
+    stroke-linecap: round;
+  }
+
+  .net-arc {
+    fill: none;
+    stroke: var(--orange);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .net-arc {
+      stroke-dasharray: 1 2;
+      stroke-dashoffset: 1;
+      animation: net-draw 1.1s cubic-bezier(0.3, 0.6, 0.3, 1) calc(0.4s + var(--i) * 0.12s) forwards;
+    }
+  }
+
+  @keyframes net-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .net-home,
+  .net-stop {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  .net-home i,
+  .net-stop i {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 3px var(--orange);
+  }
+
+  .net-home i {
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    background: var(--orange);
+    box-shadow: 0 0 0 4px rgb(var(--orange-rgb) / 0.35);
+  }
+
+  /* The pulse is a ring that grows and fades (transform and opacity only, so the browser can
+     run it without redrawing the map; an animated box-shadow was redrawn every frame) */
+  .net-home i::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: rgb(var(--orange-rgb) / 0.5);
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .net-home i::after {
+      animation: net-pulse 2.4s ease-out infinite;
+    }
+  }
+
+  @keyframes net-pulse {
+    from {
+      transform: scale(1);
+      opacity: 0.9;
+    }
+    to {
+      transform: scale(3.6);
+      opacity: 0;
+    }
+  }
+
+  .net-home span,
+  .net-stop span {
+    position: absolute;
+    top: 0;
+    left: 12px;
+    transform: translateY(-50%);
+    padding: 2px 8px;
+    border-radius: 7px;
+    background: rgb(var(--deep-rgb) / 0.8);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    white-space: nowrap;
+    color: #fff;
+    transition: background-color 0.2s ease;
+  }
+
+  .net-home span {
+    color: var(--orange-on-night);
+  }
+
+  .net-stop {
+    text-decoration: none;
+  }
+
+  [data-side='w'] > span {
+    left: auto;
+    right: 12px;
+  }
+
+  [data-side='n'] > span {
+    left: 0;
+    top: -12px;
+    transform: translate(-50%, -100%);
+  }
+
+  [data-side='s'] > span {
+    left: 0;
+    top: 12px;
+    transform: translateX(-50%);
+  }
+
+  .net-stop:hover span,
+  .net-stop:focus-visible span {
+    background: var(--orange);
+    color: var(--on-orange);
+  }
+
+  .net-stop:focus-visible {
+    outline: none;
+  }
+
+  .net figcaption {
+    padding: 0 18px 14px;
+    font-size: 0.875rem;
+    color: var(--on-night-muted);
+  }
+
+  @media (max-width: 520px) {
+    .net-home span,
+    .net-stop span {
+      font-size: 0.6875rem;
+      padding: 1px 5px;
+    }
+  }
+</style>
+
+<script>
+  // Tabs: switch between the India and Abroad maps (arrow keys move between tabs).
+  document.querySelectorAll<HTMLElement>('[data-net]').forEach((net) => {
+    const tabs = Array.from(net.querySelectorAll<HTMLButtonElement>('[data-net-tab]'));
+    const select = (tab: HTMLButtonElement, focus = false) => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(t.getAttribute('aria-controls') ?? '');
+        if (panel) panel.hidden = !on;
+      });
+      if (focus) tab.focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        select(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true);
+      });
+    });
+  });
+</script>

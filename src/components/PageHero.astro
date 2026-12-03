@@ -1,0 +1,187 @@
+---
+import type { Breadcrumb } from './Seo.astro';
+import { landmarks, type LandmarkKey } from '../data/landmarks';
+
+interface Props {
+  title: string;
+  lead?: string;
+  breadcrumbs?: Breadcrumb[];
+  /** A landmark outline drawn faintly on the right of the banner (destination pages) */
+  landmark?: LandmarkKey;
+}
+
+const { title, lead, breadcrumbs = [], landmark } = Astro.props;
+const hasAside = Astro.slots.has('aside');
+const lm = landmark ? landmarks[landmark] : null;
+---
+
+<section class="page-hero">
+  <span class="aurora" aria-hidden="true"></span>
+  <div class="page-hero-sky" aria-hidden="true"></div>
+  <!-- Optional full-banner background behind the text (itinerary video clips) -->
+  <slot name="backdrop" />
+  {
+    lm && (
+      <svg
+        class="page-hero-landmark"
+        viewBox={`${-lm.w / 2 - 8} ${-lm.h - 8} ${lm.w + 16} ${lm.h + 8}`}
+        preserveAspectRatio="xMidYMax meet"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d={lm.d} />
+      </svg>
+    )
+  }
+  <div class="container page-hero-inner">
+    {
+      breadcrumbs.length > 0 && (
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <ol>
+            <li>
+              <a href="/">Home</a>
+            </li>
+            {breadcrumbs.map((b, i) => (
+              <li>
+                {i === breadcrumbs.length - 1 ? (
+                  <span aria-current="page">{b.name}</span>
+                ) : (
+                  <a href={b.path}>{b.name}</a>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )
+    }
+    <div class:list={['page-hero-grid', { 'has-aside': hasAside }]}>
+      <div class="page-hero-text">
+        <h1>{title}</h1>
+        {lead && <p class="page-hero-lead">{lead}</p>}
+        <slot name="actions" />
+      </div>
+      <slot name="aside" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .page-hero {
+    position: relative;
+    overflow: hidden;
+    background: var(--grad-night) var(--night);
+    color: var(--on-night);
+    padding: calc(var(--header-h) + clamp(48px, 7vw, 88px)) 0 clamp(56px, 8vw, 96px);
+  }
+
+  .page-hero-sky {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(60% 80% at 85% 0%, rgb(var(--glow-rgb) / 0.35), transparent 60%),
+      radial-gradient(40% 60% at 100% 100%, rgb(var(--orange-rgb) / 0.2), transparent 70%);
+    pointer-events: none;
+  }
+
+  .page-hero-inner {
+    position: relative;
+  }
+
+  /* The destination's landmark, standing on the bottom edge of the banner between the text and the photo
+     (on phones, faintly at the top right, behind the title) */
+  .page-hero-landmark {
+    position: absolute;
+    left: 45%;
+    bottom: 0;
+    translate: -50% 0;
+    height: min(74%, 300px);
+    width: auto;
+    max-width: 44%;
+    fill: rgb(var(--on-night-rgb) / 0.14);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .page-hero-landmark {
+      animation: landmark-rise 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.25s both;
+    }
+  }
+
+  @keyframes landmark-rise {
+    from {
+      transform: translateY(28px);
+      opacity: 0;
+    }
+  }
+
+  @media (max-width: 880px) {
+    .page-hero-landmark {
+      left: auto;
+      right: -10px;
+      translate: none;
+      top: calc(var(--header-h) + 20px);
+      bottom: auto;
+      height: 150px;
+      max-width: 72%;
+      fill: rgb(var(--on-night-rgb) / 0.1);
+    }
+  }
+
+  .crumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0 0 22px;
+    padding: 0;
+    font-size: 0.9375rem;
+    color: var(--on-night-muted);
+  }
+
+  .crumbs li + li::before {
+    content: '/';
+    margin-right: 6px;
+    opacity: 0.5;
+  }
+
+  .crumbs a {
+    color: var(--on-night);
+    text-underline-offset: 3px;
+  }
+
+  .page-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(32px, 5vw, 64px);
+    align-items: center;
+  }
+
+  .page-hero-grid.has-aside {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  .page-hero-text {
+    max-width: 46rem;
+  }
+
+  .page-hero-lead {
+    margin-top: 20px;
+    font-size: var(--step-1);
+    line-height: 1.55;
+    color: var(--on-night-muted);
+    max-width: 40rem;
+  }
+
+  .page-hero-text :global(.hero-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  @media (max-width: 880px) {
+    .page-hero-grid.has-aside {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

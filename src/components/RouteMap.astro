@@ -1,0 +1,429 @@
+---
+// Dotted-land route map for one itinerary, built at build time (see src/lib/route-map.ts).
+// "full": labels, scale bar, a plane that flies the route once, and day highlighting
+// (the itinerary page sets data-active-day). "mini": just the route shape, for cards.
+import { fitProjection, landDots, curve, scaleBar } from '../lib/route-map';
+import { routeLegs, routeNames, stopDays, stopById, type Itinerary } from '../data/itineraries';
+
+interface Props {
+  itinerary: Itinerary;
+  variant?: 'full' | 'mini';
+  id?: string;
+}
+
+const { itinerary: it, variant = 'full', id } = Astro.props;
+const full = variant === 'full';
+
+const W = full ? 600 : 240;
+let H = full ? 500 : 240;
+const padX = full ? 104 : 34;
+const padY = full ? 66 : 34;
+const step = 9;
+const dotSize = full ? 3 : 3.2;
+let proj = fitProjection(it.stops, W, H, padX, padY);
+if (full) {
+  // Wide, flat routes get a shorter map instead of empty space above and below.
+  const ys = it.stops.map((s) => proj.y(s.lat));
+  const needed = Math.max(...ys) - Math.min(...ys) + 2 * padY + 60;
+  if (needed < H) {
+    H = Math.max(340, Math.round(needed));
+    proj = fitProjection(it.stops, W, H, padX, padY);
+  }
+}
+const dots = landDots(proj, W, H, step);
+
+const legs = routeLegs(it).map((l) => {
+  const a = stopById(it, l.from);
+  const b = stopById(it, l.to);
+  return { ...l, ...curve(proj.x(a.lon), proj.y(a.lat), proj.x(b.lon), proj.y(b.lat)) };
+});
+const total = legs.reduce((sum, l) => sum + l.length, 0) || 1;
+let acc = 0;
+const timed = legs.map((l) => {
+  const start = acc / total;
+  acc += l.length;
+  return { ...l, start: start.toFixed(4), dur: (l.length / total).toFixed(4) };
+});
+// One continuous path for the plane: each leg starts where the last one ended.
+const flightPath = legs.map((l, i) => (i === 0 ? l.d : l.d.replace(/^M[^Q]+/, ''))).join('');
+const drawMs = Math.min(7000, 1400 + legs.length * 520);
+
+const days = stopDays(it);
+const firstId = it.plan[0].stops[0];
+const lastDay = it.plan[it.plan.length - 1].stops;
+const lastId = lastDay[lastDay.length - 1];
+// Label offsets: h = -1 (left of the dot), 0 (centred), 1 (right); v the same for up/down.
+// On small screens a label near the edge flips inwards so it is not cut off.
+const PHONE_MAP_PX = 350; // narrowest common map width on phones
+const axis = (side: string) => ({
+  h: side.includes('e') ? 1 : side.includes('w') ? -1 : 0,
+  v: side.includes('n') ? -1 : side.includes('s') ? 1 : 0,
+});
+const offsets = (side: string, sideSm: string | undefined, left: number, text: string, tag: string) => {
+  const { h, v } = axis(side);
+  let { h: hs, v: vs } = axis(sideSm ?? side);
+  if (!sideSm) {
+    // label width at the phone font size, roughly (the small Start/End line can be the wider one)
+    const width = Math.max(text.length * 6, tag.length * 5.2) + 12;
+    const roomLeft = (left / 100) * PHONE_MAP_PX;
+    const roomRight = PHONE_MAP_PX - roomLeft;
+    if (hs === 1 && roomRight - 11 < width) hs = -1;
+    else if (hs === -1 && roomLeft - 11 < width) hs = 1;
+    else if (hs === 0 && roomLeft < width / 2) hs = 1;
+    else if (hs === 0 && roomRight < width / 2) hs = -1;
+  }
+  const align = (n: number) => (n === 1 ? 'left' : n === -1 ? 'right' : 'center');
+  return `--h:${h};--v:${v};--ta:${align(h)};--hs:${hs};--vs:${vs};--tas:${align(hs)}`;
+};
+const tagFor = (id: string) =>
+  id === firstId && id === lastId ? 'Start and end' : id === firstId ? 'Start' : id === lastId ? 'End' : '';
+const stops = it.stops.map((s) => ({
+  ...s,
+  left: ((proj.x(s.lon) / W) * 100).toFixed(2),
+  top: ((proj.y(s.lat) / H) * 100).toFixed(2),
+  offsets: offsets(s.label ?? 'e', s.labelSm, (proj.x(s.lon) / W) * 100, s.name, tagFor(s.id)),
+  days: (days.get(s.id) ?? []).join(' '),
+  tag: tagFor(s.id),
+}));
+const bar = full ? scaleBar(proj, 120) : null;
+const label = `Map of the ${it.name} route: ${routeNames(it).join(', then ')}.`;
+---
+
+<figure
+  class:list={['rmap', `rmap--${variant}`]}
+  id={id}
+  data-route-map
+  style={`--draw:${drawMs}ms`}
+  aria-hidden={full ? undefined : 'true'}
+>
+  <div class="rmap-canvas" style={`aspect-ratio:${W}/${H}`} role={full ? 'img' : undefined} aria-label={full ? label : undefined}>
+    <svg viewBox={`0 0 ${W} ${H}`} focusable="false" aria-hidden="true">
+      <path class="rmap-land" d={dots} stroke-dasharray={`0 ${step}`} stroke-width={dotSize}></path>
+      <g class="rmap-legs">
+        {timed.map((l) => <path class="rmap-glow" d={l.d} data-day={l.day} />)}
+        {
+          timed.map((l) => (
+            <path class="rmap-leg" d={l.d} pathLength="1" data-day={l.day} style={`--start:${l.start};--dur:${l.dur}`} />
+          ))
+        }
+      </g>
+      {
+        full && legs.length > 0 && (
+          <g class="rmap-plane">
+            <path d="M12 0 L-8 -8 L-4 0 L-8 8 Z" />
+            <animateMotion dur={`${drawMs}ms`} begin="indefinite" rotate="auto" fill="freeze" path={flightPath} />
+          </g>
+        )
+      }
+    </svg>
+    {
+      stops.map((s) => (
+        <span
+          class:list={['rmap-stop', { 'is-minor': s.minor, 'is-end': s.tag }]}
+          data-days={s.days}
+          style={`left:${s.left}%;top:${s.top}%;${s.offsets}`}
+        >
+          <i class="rmap-dot" />
+          {full && (
+            <span class="rmap-label">
+              {s.tag && <small>{s.tag}</small>}
+              {s.name}
+            </span>
+          )}
+        </span>
+      ))
+    }
+  </div>
+  {
+    full && bar && (
+      <figcaption class="rmap-caption">
+        <span class="rmap-scale">
+          <span class="rmap-scale-bar" style={`width:${((bar.px / W) * 100).toFixed(2)}%`} />
+          {bar.km} km
+        </span>
+        <span>Lines show the order of the trip, not the roads.</span>
+      </figcaption>
+    )
+  }
+</figure>
+
+<style>
+  .rmap {
+    margin: 0;
+    position: relative;
+    border-radius: var(--r-l);
+    background:
+      radial-gradient(80% 70% at 20% 0%, rgb(var(--glow-rgb) / 0.22), transparent 70%),
+      radial-gradient(60% 50% at 100% 100%, rgb(var(--orange-rgb) / 0.14), transparent 70%),
+      var(--night);
+    color: var(--on-night);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .rmap-canvas {
+    position: relative;
+    width: 100%;
+  }
+
+  .rmap svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .rmap-land {
+    fill: none;
+    stroke: rgb(var(--on-night-rgb) / 0.42);
+    stroke-linecap: round;
+  }
+
+  .rmap-glow,
+  .rmap-leg {
+    fill: none;
+    stroke-linecap: round;
+    transition:
+      opacity 0.3s ease,
+      stroke-width 0.3s ease;
+  }
+
+  .rmap-glow {
+    stroke: rgb(var(--orange-rgb) / 0.28);
+    stroke-width: 10;
+  }
+
+  .rmap-leg {
+    stroke: var(--orange);
+    stroke-width: 3.2;
+  }
+
+  .rmap--mini .rmap-glow {
+    stroke-width: 12;
+  }
+
+  .rmap--mini .rmap-leg {
+    stroke-width: 4.5;
+  }
+
+  .rmap-plane {
+    fill: #fff;
+    opacity: 0;
+  }
+
+  /* Stops and labels are HTML so the text stays a readable size at any map width */
+  .rmap-stop {
+    position: absolute;
+    width: 0;
+    height: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .rmap-dot {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 3px var(--orange);
+    transition:
+      transform 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+
+  .rmap-stop.is-minor .rmap-dot {
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
+    box-shadow: 0 0 0 2px var(--orange);
+  }
+
+  .rmap--mini .rmap-dot {
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+  }
+
+  .rmap--mini .rmap-stop.is-minor {
+    display: none;
+  }
+
+  .rmap-label {
+    position: absolute;
+    display: grid;
+    padding: 3px 8px;
+    border-radius: 7px;
+    background: rgb(var(--deep-rgb) / 0.78);
+    font-size: 0.8125rem;
+    font-weight: 650;
+    line-height: 1.25;
+    white-space: nowrap;
+    color: #fff;
+  }
+
+  .rmap-label small {
+    font-size: 0.6875rem;
+    font-weight: 650;
+    color: var(--orange-on-night);
+  }
+
+  .rmap-stop.is-minor .rmap-label {
+    font-size: 0.75rem;
+    font-weight: 550;
+    color: var(--on-night-muted);
+  }
+
+  .rmap-label {
+    left: 0;
+    top: 0;
+    transform: translate(calc(-50% + var(--h) * (50% + 13px)), calc(-50% + var(--v) * (50% + 12px)));
+    text-align: var(--ta);
+  }
+
+  .rmap-caption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 16px;
+    padding: 0 18px 14px;
+    font-size: 0.8125rem;
+    color: var(--on-night-muted);
+  }
+
+  .rmap-scale {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 30%;
+  }
+
+  .rmap-scale-bar {
+    display: block;
+    height: 6px;
+    border: 2px solid var(--on-night-muted);
+    border-top: 0;
+    min-width: 24px;
+    max-width: 50%;
+  }
+
+  /* Day highlighting, driven by data-active-day on the itinerary page */
+  .rmap.has-active .rmap-leg,
+  .rmap.has-active .rmap-glow {
+    opacity: 0.22;
+  }
+  .rmap.has-active .rmap-leg.is-on,
+  .rmap.has-active .rmap-glow.is-on {
+    opacity: 1;
+  }
+  .rmap.has-active .rmap-leg.is-on {
+    stroke-width: 4.5;
+  }
+  .rmap.has-active .rmap-stop {
+    opacity: 0.45;
+  }
+  .rmap.has-active .rmap-stop.is-on {
+    opacity: 1;
+  }
+  .rmap-stop.is-on .rmap-dot {
+    transform: scale(1.3);
+    box-shadow:
+      0 0 0 3px var(--orange),
+      0 0 0 10px rgb(var(--orange-rgb) / 0.28);
+  }
+
+  /* Draw-on: added by the script below only when motion is allowed */
+  .rmap.will-draw .rmap-leg {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1;
+  }
+  .rmap.will-draw .rmap-glow {
+    opacity: 0;
+  }
+  .rmap.is-drawing .rmap-leg {
+    animation: rmap-draw calc(var(--draw) * var(--dur)) linear calc(var(--draw) * var(--start)) forwards;
+  }
+  .rmap.is-drawing .rmap-glow {
+    animation: rmap-fade 0.6s ease var(--draw) forwards;
+  }
+  .rmap.is-drawing .rmap-plane {
+    animation: rmap-plane var(--draw) linear forwards;
+  }
+
+  @keyframes rmap-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes rmap-fade {
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes rmap-plane {
+    0%,
+    92% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .rmap-label {
+      transform: translate(calc(-50% + var(--hs) * (50% + 11px)), calc(-50% + var(--vs) * (50% + 10px)));
+      text-align: var(--tas);
+    }
+  }
+
+  @media (max-width: 520px) {
+    .rmap-stop.is-minor .rmap-label {
+      display: none;
+    }
+    .rmap-label {
+      font-size: 0.75rem;
+      padding: 2px 6px;
+    }
+  }
+</style>
+
+<script>
+  const maps = document.querySelectorAll<HTMLElement>('[data-route-map]');
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          const map = e.target as HTMLElement;
+          io.unobserve(map);
+          map.classList.add('is-drawing');
+          map.dataset.drawnAt = String(performance.now());
+          const motion = map.querySelector('animateMotion') as (SVGElement & { beginElement?: () => void }) | null;
+          motion?.beginElement?.();
+        }
+      },
+      { threshold: 0.35 },
+    );
+    maps.forEach((map) => {
+      map.classList.add('will-draw');
+      io.observe(map);
+    });
+
+    // A small map on a card draws its route again when the card lights up under the pointer
+    // or keyboard focus ("card-hot" from src/scripts/card-motion.ts), unless it is still drawing.
+    maps.forEach((map) => {
+      if (!map.classList.contains('rmap--mini')) return;
+      const draw = parseFloat(map.style.getPropertyValue('--draw')) || 1500;
+      map.closest('[data-tilt]')?.addEventListener('card-hot', () => {
+        if (!map.classList.contains('is-drawing')) return;
+        if (performance.now() - Number(map.dataset.drawnAt) < draw + 300) return;
+        map.classList.remove('is-drawing');
+        void map.offsetWidth; // restart the CSS animations
+        map.classList.add('is-drawing');
+        map.dataset.drawnAt = String(performance.now());
+      });
+    });
+  }
+</script>

@@ -1,0 +1,251 @@
+---
+// Split-flap style board listing trips our travellers have taken.
+const trips = [
+  { code: 'KUL', city: 'KUALA LUMPUR', trip: 'FAMILY' },
+  { code: 'CAI', city: 'CAIRO', trip: 'FRIENDS' },
+  { code: 'DEL', city: 'DELHI', trip: 'GROUP' },
+  { code: 'BKK', city: 'BANGKOK', trip: 'FRIENDS' },
+  { code: 'MLE', city: 'MALE', trip: 'HOLIDAY' },
+  { code: 'JAI', city: 'JAIPUR', trip: 'GROUP' },
+  { code: 'VNS', city: 'VARANASI', trip: 'GROUP' },
+  { code: 'GOI', city: 'GOA', trip: 'FRIENDS' },
+  { code: 'UDR', city: 'UDAIPUR', trip: 'GROUP' },
+];
+const ROWS = 4;
+const W = { code: 3, city: 12, trip: 7, status: 6 };
+const pad = (s: string, n: number) => s.padEnd(n, ' ').slice(0, n).split('');
+const readable: Record<string, string> = { MALE: 'Malé' };
+const title = (s: string) => readable[s] ?? s.charAt(0) + s.slice(1).toLowerCase().replace(/ (\w)/g, (_, c) => ' ' + c.toUpperCase());
+---
+
+<div class="board-wrap">
+  <div class="board" data-board data-trips={JSON.stringify(trips)} aria-hidden="true">
+    <div class="board-head">
+      <span class="board-title">Recent trips from Kochi</span>
+      <span class="board-clock" data-board-clock>COK</span>
+    </div>
+    <div class="board-cols">
+      <span style={`--n:${W.code}`}>Flight</span>
+      <span style={`--n:${W.city}`}>Destination</span>
+      <span class="col-trip" style={`--n:${W.trip}`}>Travellers</span>
+      <span class="col-status" style={`--n:${W.status}`}>Status</span>
+    </div>
+    {
+      trips.slice(0, ROWS).map((t) => (
+        <div class="board-row" data-row>
+          <span class="seg seg-code" data-seg="code">
+            {pad(t.code, W.code).map((c) => (
+              <span class="cell">{c}</span>
+            ))}
+          </span>
+          <span class="seg seg-city" data-seg="city">
+            {pad(t.city, W.city).map((c) => (
+              <span class="cell">{c}</span>
+            ))}
+          </span>
+          <span class="seg seg-trip col-trip" data-seg="trip">
+            {pad(t.trip, W.trip).map((c) => (
+              <span class="cell">{c}</span>
+            ))}
+          </span>
+          <span class="seg seg-status col-status" data-seg="status">
+            {pad('LANDED', W.status).map((c) => (
+              <span class="cell">{c}</span>
+            ))}
+          </span>
+        </div>
+      ))
+    }
+  </div>
+  <ul class="visually-hidden">
+    {
+      trips.map((t) => (
+        <li>
+          {title(t.city)} ({t.code}): {t.trip.toLowerCase()} trip
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  .board {
+    --cell: clamp(14px, 1.3vw, 17px);
+    display: inline-block;
+    max-width: 100%;
+    padding: 14px 16px 16px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #0f0c33, #17134a);
+    border: 1px solid rgb(var(--on-night-muted-rgb) / 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 30px 60px -30px rgba(0, 0, 0, 0.6);
+    font-family: var(--font-display);
+  }
+
+  .board-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 10px;
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    color: var(--on-night-muted);
+  }
+
+  .board-title {
+    font-weight: 650;
+    color: #ffd2b8;
+  }
+
+  .board-clock {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .board-cols,
+  .board-row {
+    display: flex;
+    gap: calc(var(--cell) * 0.7);
+  }
+
+  .board-cols {
+    margin-bottom: 6px;
+    font-family: var(--font-body);
+    font-size: 0.6875rem;
+    color: rgb(var(--on-night-muted-rgb) / 0.7);
+  }
+
+  .board-cols span {
+    width: calc(var(--n) * (var(--cell) + 2px) - 2px);
+    flex: none;
+  }
+
+  .board-row + .board-row {
+    margin-top: 5px;
+  }
+
+  .seg {
+    display: flex;
+    gap: 2px;
+    flex: none;
+  }
+
+  .cell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--cell);
+    height: calc(var(--cell) * 1.42);
+    border-radius: 3px;
+    background: linear-gradient(180deg, #262066 0 49.5%, #1d1854 50.5% 100%);
+    color: #f2f1ff;
+    font-size: calc(var(--cell) * 0.82);
+    font-weight: 650;
+    line-height: 1;
+    transform-origin: 50% 50%;
+    white-space: pre;
+  }
+
+  .cell::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: rgb(var(--deep-rgb) / 0.75);
+  }
+
+  .seg-code .cell {
+    color: var(--orange-on-night);
+  }
+
+  .seg-status .cell {
+    color: #7de0a5;
+  }
+
+  @media (max-width: 1180px) {
+    .board {
+      --cell: 17px;
+    }
+    .col-trip {
+      display: none;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .board {
+      --cell: min(18px, calc((100vw - 2 * var(--gutter) - 48px) / 16.6));
+    }
+    .col-status {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const board = document.querySelector<HTMLElement>('[data-board]');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (board) {
+    type Trip = { code: string; city: string; trip: string };
+    const trips = JSON.parse(board.dataset.trips as string) as Trip[];
+    const rows = Array.from(board.querySelectorAll<HTMLElement>('[data-row]'));
+    const CHARS = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const FLAP: Keyframe[] = [
+      { transform: 'perspective(200px) rotateX(0deg)' },
+      { transform: 'perspective(200px) rotateX(-80deg)', filter: 'brightness(0.7)' },
+      { transform: 'perspective(200px) rotateX(0deg)' },
+    ];
+    let offset = 0;
+    let timer = 0;
+
+    const setSegment = (seg: HTMLElement, text: string, delay: number) => {
+      const cells = Array.from(seg.querySelectorAll<HTMLElement>('.cell'));
+      cells.forEach((cell, i) => {
+        const target = text[i] ?? ' ';
+        if (cell.textContent === target) return;
+        if (reduced) {
+          cell.textContent = target;
+          return;
+        }
+        let steps = 3 + Math.floor(Math.random() * 6);
+        const tick = () => {
+          cell.animate(FLAP, { duration: 90, easing: 'linear' });
+          if (steps-- <= 0) {
+            cell.textContent = target;
+            return;
+          }
+          cell.textContent = CHARS[Math.floor(Math.random() * CHARS.length)];
+          window.setTimeout(tick, 70);
+        };
+        window.setTimeout(tick, delay + i * 28);
+      });
+    };
+
+    const pad = (s: string, n: number) => s.padEnd(n, ' ').slice(0, n);
+
+    const advance = () => {
+      offset = (offset + 1) % trips.length;
+      rows.forEach((row, r) => {
+        const t = trips[(offset + r) % trips.length];
+        const d = r * 120;
+        setSegment(row.querySelector('[data-seg="code"]') as HTMLElement, pad(t.code, 3), d);
+        setSegment(row.querySelector('[data-seg="city"]') as HTMLElement, pad(t.city, 12), d + 60);
+        setSegment(row.querySelector('[data-seg="trip"]') as HTMLElement, pad(t.trip, 7), d + 120);
+      });
+    };
+
+    const start = () => {
+      if (!timer && !reduced) timer = window.setInterval(advance, 4200);
+    };
+    const stop = () => {
+      window.clearInterval(timer);
+      timer = 0;
+    };
+
+    new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop())).observe(board);
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+  }
+</script>

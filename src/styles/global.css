@@ -1,0 +1,765 @@
+/* Fly Guide Travel and Tours: global tokens and base styles */
+
+:root {
+  color-scheme: light;
+
+  /* Theme: blue and purple (from the blue Fly Guide logo) with the brand orange.
+     Light areas are a periwinkle-to-lavender wash, dark areas run from deep blue to violet,
+     and cards stay white. To retheme the site, change these values; every page and
+     component uses them. The -rgb versions are for transparent shades:
+     rgb(var(--night-rgb) / 0.5). */
+
+  /* Brand */
+  --navy: #3437b0; /* indigo blue: links, icons and accents on light backgrounds */
+  --navy-rgb: 52 55 176;
+  --orange: #ec6427;
+  --orange-rgb: 236 100 39;
+  --orange-on-night: #ff9a62; /* orange text on dark backgrounds */
+  --on-orange: #170f33; /* text on orange: 5.3:1 contrast */
+
+  /* Palette */
+  --night: #1c1a52; /* dark indigo: small dark elements */
+  --night-rgb: 28 26 82;
+  --night-2: #251f63;
+  --night-3: #33287d;
+  --deep: #120f38;
+  --deep-rgb: 18 15 56;
+  --glow-rgb: 124 108 255; /* violet light in dark areas */
+  --glow-2-rgb: 70 140 255; /* blue light in dark areas */
+  --ink: #1b1840;
+  --muted: #474470;
+  --cloud: #e2dcff; /* lavender: small tinted areas inside white cards */
+  --mint: #e1e7ff;
+  --paper: #ffffff; /* cards and form fields */
+  --line: rgb(var(--navy-rgb) / 0.16);
+  --line-strong: rgb(var(--navy-rgb) / 0.3);
+  --orange-tint: #fde7db;
+  --teal: #5b3cc4; /* violet accent text */
+  --on-night: #ecebff;
+  --on-night-rgb: 236 235 255;
+  --on-night-muted: #c4c0f0;
+  --on-night-muted-rgb: 196 192 240;
+
+  /* Blue and purple washes. The light background is the moving sky behind every page
+     (.sky, "Living sky" below); tinted bands are see-through so it shows through them. */
+  --sky: #d6dbff; /* solid colour under the sky, shown before it paints */
+  --grad-sky: linear-gradient(165deg, #c9d6ff 0%, #d4d8ff 40%, #dbe0ff 70%, #cddcff 100%);
+  --grad-cloud: linear-gradient(115deg, rgb(255 255 255 / 0.34) 0%, rgb(255 255 255 / 0.12) 100%);
+  --grad-night: linear-gradient(135deg, #14286c 0%, #1f1b5c 48%, #3b1c6f 100%);
+
+  /* Region colours (information, not decoration) */
+  --region-international: #6b3fa0;
+  --region-india: #b8461a;
+  --region-kerala: #0e7c4f;
+
+  /* Type */
+  --font-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Instrument Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.25rem;
+  --step-2: clamp(1.4rem, 1.25rem + 0.6vw, 1.65rem);
+  --step-3: clamp(1.75rem, 1.4rem + 1.5vw, 2.4rem);
+  --step-4: clamp(2.1rem, 1.5rem + 2.8vw, 3.4rem);
+  --step-5: clamp(2.5rem, 1.6rem + 4.4vw, 4.6rem);
+
+  /* Space and shape */
+  --gutter: clamp(16px, 4vw, 40px);
+  --max: 1220px;
+  --section: clamp(64px, 9vw, 124px);
+  --r-s: 10px;
+  --r-m: 16px;
+  --r-l: 26px;
+  --shadow-lift: 0 1px 2px rgb(var(--night-rgb) / 0.06), 0 12px 32px -12px rgb(var(--night-rgb) / 0.28);
+  --header-h: 76px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + 16px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--sky);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.022em;
+  margin: 0;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--step-5);
+  font-weight: 760;
+}
+h2 {
+  font-size: var(--step-4);
+}
+h3 {
+  font-size: var(--step-2);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--orange);
+  color: var(--on-orange);
+}
+
+/* ---------- Layout helpers ---------- */
+
+.container {
+  width: min(100% - 2 * var(--gutter), var(--max));
+  margin-inline: auto;
+}
+
+.section {
+  padding-block: var(--section);
+}
+
+/* Let the browser skip rendering light sections until they are near the screen.
+   (Dark sections are left out so contrast checkers see their real background.) */
+.section:not(.section--night) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+
+.section--cloud {
+  background: var(--grad-cloud);
+}
+
+.section--night {
+  background: var(--grad-night) var(--night);
+  color: var(--on-night);
+}
+
+.section-head {
+  display: grid;
+  gap: 16px;
+  max-width: 44rem;
+  margin-bottom: clamp(32px, 5vw, 56px);
+}
+
+.section-head p {
+  color: var(--muted);
+  font-size: var(--step-1);
+  line-height: 1.5;
+}
+
+.section--night .section-head p {
+  color: var(--on-night-muted);
+}
+
+.section-head--split {
+  max-width: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 24px;
+}
+
+@media (max-width: 760px) {
+  .section-head--split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.prose {
+  max-width: 68ch;
+}
+
+.prose p + p {
+  margin-top: 1em;
+}
+
+.lead {
+  font-size: var(--step-1);
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 100;
+  background: var(--orange);
+  color: var(--on-orange);
+  padding: 10px 16px;
+  border-radius: var(--r-s);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 16px;
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  --btn-bg: var(--orange);
+  --btn-fg: var(--on-orange);
+  --btn-border: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 12px 22px;
+  border-radius: 999px;
+  border: 1.5px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -12px rgb(var(--orange-rgb) / 0.8);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn--outline {
+  --btn-bg: transparent;
+  --btn-fg: var(--ink);
+  --btn-border: var(--line-strong);
+}
+
+.btn--outline:hover {
+  --btn-bg: var(--paper);
+  box-shadow: none;
+}
+
+.btn--on-night {
+  --btn-bg: transparent;
+  --btn-fg: var(--on-night);
+  --btn-border: rgb(var(--on-night-rgb) / 0.35);
+}
+
+.btn--on-night:hover {
+  --btn-bg: rgb(var(--on-night-rgb) / 0.08);
+  box-shadow: none;
+}
+
+.btn--navy {
+  --btn-bg: var(--navy);
+  --btn-fg: #fff;
+}
+
+.btn--navy:hover {
+  box-shadow: 0 10px 24px -12px rgb(var(--navy-rgb) / 0.8);
+}
+
+.btn--small {
+  min-height: 42px;
+  padding: 8px 16px;
+  font-size: 0.9375rem;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 650;
+  color: var(--navy);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  text-decoration-color: rgb(var(--navy-rgb) / 0.3);
+}
+
+.text-link:hover {
+  text-decoration-color: var(--orange);
+}
+
+.text-link svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Region tags ---------- */
+
+.region-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--step--1);
+  font-weight: 650;
+  color: var(--region-color, var(--navy));
+}
+
+.region-tag::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+[data-region='international'] {
+  --region-color: var(--region-international);
+}
+[data-region='india'] {
+  --region-color: var(--region-india);
+}
+[data-region='kerala'] {
+  --region-color: var(--region-kerala);
+}
+
+/* ---------- 3D entrances (home page) ----------
+   src/scripts/scroll3d.ts gives elements below the screen .s3d-pre (a tilted pose),
+   then removes it when they scroll into view, so each one swings into place once.
+   The transition runs on the compositor: smooth while scrolling, no flicker. */
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-s3d] {
+    transform-origin: 50% 100%;
+    transition: transform 1s cubic-bezier(0.16, 0.84, 0.3, 1) var(--s3d-delay, 0ms);
+  }
+
+  [data-s3d].s3d-pre {
+    transition: none;
+  }
+
+  [data-s3d='rise'].s3d-pre {
+    transform: perspective(1200px) rotateX(38deg) translateY(140px) scale(0.88);
+  }
+
+  [data-s3d='swing-left'] {
+    transform-origin: 0% 50%;
+  }
+  [data-s3d='swing-left'].s3d-pre {
+    transform: perspective(1200px) rotateY(65deg) translateY(90px);
+  }
+
+  [data-s3d='swing-right'] {
+    transform-origin: 100% 50%;
+  }
+  [data-s3d='swing-right'].s3d-pre {
+    transform: perspective(1200px) rotateY(-65deg) translateY(90px);
+  }
+
+  [data-s3d='flip'] {
+    transform-origin: 50% 0%;
+  }
+  [data-s3d='flip'].s3d-pre {
+    transform: perspective(900px) rotateX(-95deg);
+  }
+
+  [data-s3d='spin'] {
+    transform-origin: 50% 50%;
+  }
+  [data-s3d='spin'].s3d-pre {
+    transform: perspective(1200px) rotateY(70deg) scale(0.8);
+  }
+}
+
+/* ---------- Cards that respond to the visitor ----------
+   [data-tilt] cards get .is-hot from src/scripts/card-motion.ts: pointer over the card,
+   keyboard focus inside it, or (touch screens) while it crosses the middle of the screen.
+   .card-light is the light inside a card: a glow that follows the pointer, and a sheen that
+   sweeps across once each time the card lights up. Place it as the card's last child; the
+   card needs position: relative. --card-glow and --card-sheen change its colour. */
+
+.card-light {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-light::before,
+  .card-light::after {
+    content: '';
+    position: absolute;
+  }
+
+  .card-light::before {
+    inset: 0;
+    background: radial-gradient(
+      circle at var(--gx, 50%) var(--gy, 0%),
+      var(--card-glow, rgb(255 255 255 / 0.22)),
+      transparent 58%
+    );
+    opacity: 0;
+    transition: opacity 0.35s ease;
+  }
+
+  .card-light::after {
+    top: -10%;
+    bottom: -10%;
+    left: 0;
+    width: 45%;
+    background: linear-gradient(100deg, transparent, var(--card-sheen, rgb(255 255 255 / 0.32)), transparent);
+    transform: translateX(-150%) skewX(-14deg);
+  }
+
+  [data-tilt].is-hot .card-light::after {
+    transform: translateX(360%) skewX(-14deg);
+    transition: transform 1.1s cubic-bezier(0.25, 0.7, 0.25, 1);
+  }
+
+  /* Gentle tilt and lift for tickets and text cards. The tilt applies only while the pointer
+     moves it (.is-tilting), so cards at rest are plain, cheap layers. */
+  [data-tilt='soft'].is-tilting {
+    transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  }
+
+  [data-tilt='soft'] {
+    transition:
+      translate 0.5s cubic-bezier(0.2, 0.7, 0.2, 1),
+      scale 0.25s ease,
+      box-shadow 0.5s ease,
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
+
+  [data-tilt='soft'].is-hot {
+    translate: 0 -6px;
+  }
+
+  [data-tilt='soft']:active {
+    scale: 0.985;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  [data-tilt].is-hot .card-light::before {
+    opacity: 1;
+  }
+}
+
+/* ---------- Living sky ----------
+   The light background behind every page (markup in src/layouts/Base.astro): a blue sky gradient
+   with four soft blue and violet glows, clouds drifting across, and three faint dotted flight routes
+   with a small plane on each that flies along as you scroll (src/scripts/sky-planes.ts).
+   The glows are still on purpose: big moving layers make the browser redraw the whole screen on
+   every frame, which made scrolling lag. Only the clouds and the little planes move, and only with
+   transform. While a full-screen section covers the sky (the home page hero), it is hidden and
+   paused (src/scripts/sky-cover.ts). Glow strengths are kept low enough that --muted text stays
+   above 4.5:1 contrast everywhere on it. */
+
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--grad-sky) var(--sky);
+}
+
+.sky-off .sky {
+  visibility: hidden;
+}
+
+.sky-off .sky * {
+  animation-play-state: paused;
+}
+
+.sky-glows,
+.sky-routes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sky-glow {
+  position: absolute;
+  width: 78vmax;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+}
+
+.sky-glow--blue {
+  --glow: rgb(138 166 255 / 0.36);
+  top: -34vmax;
+  left: -26vmax;
+}
+
+.sky-glow--violet {
+  --glow: rgb(186 150 255 / 0.3);
+  top: 6vh;
+  right: -40vmax;
+}
+
+.sky-glow--periwinkle {
+  --glow: rgb(150 164 255 / 0.3);
+  bottom: -42vmax;
+  left: -8vmax;
+}
+
+.sky-glow--azure {
+  --glow: rgb(120 186 255 / 0.28);
+  bottom: -48vmax;
+  right: -16vmax;
+}
+
+/* A cloud is four overlapping soft puffs */
+.sky-cloud {
+  position: absolute;
+  left: 0;
+  width: 40vmax;
+  aspect-ratio: 3 / 1;
+  background:
+    radial-gradient(closest-side, rgb(255 255 255 / 0.62), transparent) 0 70% / 40% 62% no-repeat,
+    radial-gradient(closest-side, rgb(255 255 255 / 0.72), transparent) 26% 0 / 46% 100% no-repeat,
+    radial-gradient(closest-side, rgb(255 255 255 / 0.66), transparent) 64% 20% / 44% 86% no-repeat,
+    radial-gradient(closest-side, rgb(255 255 255 / 0.5), transparent) 100% 78% / 36% 58% no-repeat;
+  transform: translateX(var(--x));
+}
+
+.sky-cloud--1 {
+  --x: 8vw;
+  top: 10%;
+}
+
+.sky-cloud--2 {
+  --x: 60vw;
+  top: 44%;
+  width: 30vmax;
+  opacity: 0.8;
+}
+
+.sky-cloud--3 {
+  --x: 26vw;
+  top: 74%;
+  width: 46vmax;
+  opacity: 0.9;
+}
+
+.sky-route {
+  fill: none;
+  stroke: rgb(var(--navy-rgb) / 0.22);
+  stroke-width: 1.6;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The little planes on the routes, with a short fading contrail behind each.
+   src/scripts/sky-planes.ts places and turns them (transform) as the page scrolls. */
+.sky-jet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  color: rgb(var(--navy-rgb) / 0.55);
+  opacity: 0;
+  will-change: transform;
+}
+
+.sky-jet svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  transform: rotate(90deg); /* the icon points up; the routes run left to right */
+}
+
+.sky-trail {
+  position: absolute;
+  right: 62%;
+  top: 50%;
+  width: 120px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgb(var(--navy-rgb) / 0.32));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sky-cloud {
+    will-change: transform;
+    animation: sky-cloud 150s linear infinite;
+  }
+  .sky-cloud--1 {
+    animation-delay: -40s;
+  }
+  .sky-cloud--2 {
+    animation-duration: 190s;
+    animation-delay: -125s;
+  }
+  .sky-cloud--3 {
+    animation-duration: 170s;
+    animation-delay: -80s;
+  }
+}
+
+@keyframes sky-cloud {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+
+/* ---------- Moving light in dark areas ----------
+   Put <span class="aurora" aria-hidden="true"></span> as the first child of a dark band: a blue
+   and a violet glow drift slowly behind its content. The band is made a positioned, isolated
+   layer so the glows sit above its background and below its content. */
+
+:where(:has(> .aurora)) {
+  position: relative;
+  isolation: isolate;
+}
+
+.aurora {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.aurora::before,
+.aurora::after {
+  content: '';
+  position: absolute;
+  width: max(55%, 34rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+.aurora::before {
+  top: -45%;
+  left: -12%;
+  background: radial-gradient(closest-side, rgb(var(--glow-2-rgb) / 0.26), transparent);
+}
+
+.aurora::after {
+  bottom: -50%;
+  right: -10%;
+  background: radial-gradient(closest-side, rgb(var(--glow-rgb) / 0.28), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aurora::before {
+    animation: aurora-a 24s ease-in-out infinite alternate;
+  }
+  .aurora::after {
+    animation: aurora-b 30s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes aurora-a {
+  to {
+    transform: translate3d(70%, 35%, 0) scale(1.2);
+  }
+}
+@keyframes aurora-b {
+  to {
+    transform: translate3d(-60%, -30%, 0) scale(0.85);
+  }
+}
+
+/* ---------- Motion preferences ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

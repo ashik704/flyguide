@@ -1,0 +1,221 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/PageHero.astro';
+import ItineraryCard from '../../components/ItineraryCard.astro';
+import ItineraryNetwork from '../../components/ItineraryNetwork.astro';
+import TripTour from '../../components/TripTour.astro';
+import Faq from '../../components/Faq.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import Icon from '../../components/Icon.astro';
+import { itineraries, itineraryUrl, nightsDays } from '../../data/itineraries';
+import { business, whatsappLink } from '../../config/site';
+
+const site = Astro.site ?? new URL(Astro.url.origin);
+const breadcrumbs = [{ name: 'Itineraries', path: '/itineraries/' }];
+
+const faqs = [
+  {
+    q: 'Can I change an itinerary?',
+    a: 'Yes. These are starting points. Tell us your dates, how many people are travelling and what you would like to add or skip, and we will adjust the days, places and hotels.',
+  },
+  {
+    q: 'Why are there no prices?',
+    a: 'The price depends on your travel dates, the hotel category and the size of your group. Send the itinerary to us on WhatsApp and we will reply with a quote.',
+  },
+  {
+    q: 'What is usually not included?',
+    a: 'Unless you ask us to add them, flight and train tickets, entry tickets at sights, optional activities and personal expenses are paid separately. Each itinerary lists what is paid on the spot. We can book your flights and trains too.',
+  },
+  {
+    q: 'Do you have itineraries for other places?',
+    a: 'Yes. These are some of the trips we plan most often. Ask us for a plan for Malaysia, Thailand, Egypt, the Maldives, Rajasthan, Umrah or anywhere else you want to go.',
+  },
+];
+
+const listSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `Itineraries from ${business.name}`,
+  itemListElement: itineraries.map((it, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: new URL(itineraryUrl(it), site).href,
+    name: `${it.title} (${nightsDays(it)})`,
+  })),
+};
+const askOther = 'Hi Fly Guide, I would like an itinerary for: ';
+---
+
+<Base
+  title="Itineraries: Kashmir, Kerala, Dubai, Europe and More"
+  description="Day-by-day trip plans from Fly Guide Travel and Tours, Thrissur: Kashmir, Kerala, Dubai, Europe, Goa, Varanasi and Ayodhya, Hyderabad and Bangalore."
+  breadcrumbs={breadcrumbs}
+  jsonLd={listSchema}
+>
+  <PageHero
+    title="Itineraries"
+    lead="Day-by-day plans for the trips we arrange most often. Pick one and send it to us on WhatsApp; we will fit it to your dates, group and budget."
+    breadcrumbs={breadcrumbs}
+  >
+    <div slot="actions" class="hero-actions">
+      <a class="btn" href="#all-itineraries">
+        <Icon name="route" />
+        See the itineraries
+      </a>
+      <a class="btn btn--on-night" href={whatsappLink(askOther)} target="_blank" rel="noopener">
+        <Icon name="whatsapp" />
+        Ask for another place
+      </a>
+    </div>
+    <div slot="aside" class="hero-map">
+      <ItineraryNetwork />
+    </div>
+  </PageHero>
+
+  <!-- "Where our trips go": the trips as white 3D models, one by one as you scroll (laptops and desktops) -->
+  <TripTour />
+
+  <section class="section itin-section" id="all-itineraries">
+    <div class="container">
+      <div class="section-head">
+        <h2>{itineraries.length} ready-made trips</h2>
+        <p>Each plan shows the route on a map and what you do each day. Prices depend on your dates and hotels, so we quote on WhatsApp.</p>
+      </div>
+      <div class="itin-grid">
+        {
+          itineraries.map((it) => (
+            <div data-s3d="rise">
+              <ItineraryCard itinerary={it} headingLevel="h3" />
+            </div>
+          ))
+        }
+        <div data-s3d="rise">
+          <article class="more-card" data-tilt="soft">
+            <Icon name="map" size={34} />
+            <h3>Need a plan for somewhere else?</h3>
+            <p>
+              These are a few of the trips we plan. We have itineraries for many more places, and we make new ones for every
+              group. Tell us where, when and how many of you are travelling.
+            </p>
+            <div class="more-actions">
+              <a class="btn" href={whatsappLink(askOther)} target="_blank" rel="noopener">
+                <Icon name="whatsapp" />
+                Ask on WhatsApp
+              </a>
+              <a class="more-call" href={`tel:${business.phones[1].tel}`}>
+                <Icon name="phone" size={18} />
+                Call {business.phones[1].display}
+              </a>
+            </div>
+            <span class="card-light" aria-hidden="true"></span>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--cloud">
+    <div class="container faq-grid">
+      <h2>About our itineraries</h2>
+      <Faq faqs={faqs} />
+    </div>
+  </section>
+
+  <CtaBand
+    title="Found a trip you like?"
+    text="Send it to us on WhatsApp with your dates and number of travellers. We reply with hotels, flights and a price."
+  />
+</Base>
+
+<style>
+  .hero-map {
+    width: 100%;
+  }
+
+  .itin-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(20px, 3vw, 36px) clamp(16px, 2.4vw, 28px);
+  }
+
+  .more-card {
+    position: relative;
+    height: 100%;
+    display: grid;
+    align-content: start;
+    gap: 14px;
+    justify-items: start;
+    padding: clamp(24px, 3vw, 32px);
+    border-radius: 22px;
+    background:
+      radial-gradient(80% 60% at 100% 0%, rgb(var(--glow-rgb) / 0.3), transparent 70%),
+      var(--night);
+    color: var(--on-night);
+  }
+
+  .more-card > :global(svg) {
+    color: var(--orange);
+    transition:
+      rotate 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+      scale 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .more-card h3 {
+    font-size: var(--step-2);
+    color: #fff;
+  }
+
+  .more-card.is-hot > :global(svg) {
+    rotate: -10deg;
+    scale: 1.15;
+  }
+
+  .more-card p {
+    color: var(--on-night-muted);
+  }
+
+  .more-actions {
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+    margin-top: 6px;
+  }
+
+  .more-call {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--on-night);
+    text-underline-offset: 3px;
+  }
+
+  .faq-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(24px, 6vw, 96px);
+    align-items: start;
+  }
+
+  .faq-grid h2 {
+    font-size: var(--step-3);
+  }
+
+  @media (max-width: 1040px) {
+    .itin-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 860px) {
+    .faq-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .itin-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
