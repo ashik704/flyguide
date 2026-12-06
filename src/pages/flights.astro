@@ -1,0 +1,501 @@
+---
+// Flight fare results: /flights/?from=COK&to=DXB&date=2027-01-15[&return=…]&adults=1
+// The search form (pre-filled) is at the top; the flights come from /api/flights (functions/api/flights.ts),
+// cheapest first, each shown as a fare range with Call and WhatsApp buttons to book with Fly Guide.
+// When live fares are not available (monthly searches used up, an error), it asks visitors to contact
+// Fly Guide instead. Not indexed by search engines (results differ for every visitor).
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import TripEnquiry from '../components/TripEnquiry.astro';
+import Icon from '../components/Icon.astro';
+import { business } from '../config/site';
+
+const breadcrumbs = [{ name: 'Flight fares', path: '/flights/' }];
+---
+
+<Base
+  title="Flight fares"
+  description="Compare flight fares from many airlines, then book with Fly Guide Travel and Tours, Thrissur, by phone or WhatsApp."
+  breadcrumbs={breadcrumbs}
+  noindex
+>
+  <PageHero
+    title="Flight fares"
+    lead="Fares from many airlines for your dates. Pick one and book it with us by phone or WhatsApp; we confirm the final fare when we book."
+    breadcrumbs={breadcrumbs}
+  />
+
+  <section class="section search-section">
+    <div class="container">
+      <TripEnquiry id="flight-search" heading="Your search" prefill />
+    </div>
+  </section>
+
+  <section class="section results" aria-labelledby="results-title" data-results data-wa={business.whatsapp} data-tel={business.phones[0].tel} data-tel-display={business.phones[0].display}>
+    <div class="container">
+      <div class="results-head">
+        <h2 id="results-title" data-results-title>Flights</h2>
+        <p class="results-meta" data-results-meta></p>
+        <label class="nonstop" data-nonstop-wrap hidden>
+          <input type="checkbox" data-nonstop /> Non-stop only
+        </label>
+      </div>
+
+      <div class="state" data-state="loading">
+        <p class="loading"><span class="spinner" aria-hidden="true"></span> Finding the best fares for you…</p>
+      </div>
+
+      <ol class="flight-list" data-list hidden></ol>
+
+      <!-- Shown when live fares cannot be shown: no searches left this month, an error, or no flights -->
+      <div class="contact-card" data-contact hidden>
+        <h3 data-contact-title>Let us find the best fare for you</h3>
+        <p data-contact-text>
+          Fares on busy routes change quickly and the cheapest seats go first. Send us your trip and we will reply with the
+          best options available today.
+        </p>
+        <div class="contact-actions">
+          <a class="btn" data-contact-wa target="_blank" rel="noopener">
+            <Icon name="whatsapp" />
+            Send my trip on WhatsApp
+          </a>
+          <a class="btn btn--outline" href={`tel:${business.phones[0].tel}`}>
+            <Icon name="phone" />
+            Call {business.phones[0].display}
+          </a>
+        </div>
+      </div>
+
+      <p class="results-note" data-note hidden>
+        Fares from Google Flights, for the whole booking, in Indian rupees. They change often, so we confirm the exact
+        fare when you book with us.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .search-section {
+    padding-bottom: 0;
+  }
+
+  .results-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 20px;
+    margin-bottom: 20px;
+  }
+
+  .results-head h2 {
+    font-size: var(--step-3);
+  }
+
+  .results-meta {
+    color: var(--muted);
+  }
+
+  .nonstop {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .nonstop[hidden] {
+    display: none;
+  }
+
+  .nonstop input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--navy);
+  }
+
+  .loading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 28px 0;
+    font-weight: 600;
+    color: var(--navy);
+  }
+
+  .spinner {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 3px solid rgb(var(--navy-rgb) / 0.2);
+    border-top-color: var(--navy);
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spinner {
+      animation-duration: 3s;
+    }
+  }
+
+  .flight-list {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .flight-list :global(.flight) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.4fr) minmax(0, 1fr) auto;
+    gap: 16px 24px;
+    align-items: center;
+    padding: 18px 20px;
+    border-radius: var(--r-m);
+    background: var(--paper);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .flight-list :global(.flight.is-cheapest) {
+    box-shadow: 0 0 0 2px var(--orange);
+  }
+
+  .flight-list :global(.fl-airline) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .flight-list :global(.fl-airline img) {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    object-fit: contain;
+  }
+
+  .flight-list :global(.fl-name) {
+    font-weight: 650;
+    color: var(--ink);
+  }
+
+  .flight-list :global(.fl-small) {
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+
+  .flight-list :global(.fl-times) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .flight-list :global(.fl-time) {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 720;
+    color: var(--ink);
+  }
+
+  .flight-list :global(.fl-time sup) {
+    font-size: 0.7rem;
+    color: var(--orange);
+  }
+
+  .flight-list :global(.fl-line) {
+    flex: 1;
+    min-width: 40px;
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    font-size: 0.8125rem;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .flight-list :global(.fl-line::before) {
+    content: '';
+    width: 100%;
+    border-top: 2px dashed rgb(var(--orange-rgb) / 0.5);
+  }
+
+  .flight-list :global(.fl-price) {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 760;
+    color: var(--ink);
+  }
+
+  .flight-list :global(.fl-tag) {
+    display: inline-block;
+    margin-bottom: 4px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--orange-tint);
+    color: #9a3b10;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .flight-list :global(.fl-actions) {
+    display: grid;
+    gap: 8px;
+  }
+
+  .flight-list :global(.fl-actions .btn) {
+    min-height: 42px;
+    padding-block: 8px;
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+
+  .contact-card {
+    display: grid;
+    gap: 14px;
+    justify-items: start;
+    padding: clamp(22px, 4vw, 36px);
+    border-radius: var(--r-l);
+    background: var(--grad-night) var(--night);
+    color: var(--on-night);
+  }
+
+  .contact-card h3 {
+    color: #fff;
+    font-size: var(--step-2);
+  }
+
+  .contact-card p {
+    max-width: 60ch;
+    color: var(--on-night-muted);
+  }
+
+  .contact-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .contact-card .btn--outline {
+    --btn-fg: #fff;
+    --btn-border: rgb(var(--on-night-rgb) / 0.45);
+  }
+
+  .results-note {
+    margin-top: 20px;
+    font-size: 0.9375rem;
+    color: var(--muted);
+  }
+
+  @media (max-width: 900px) {
+    .flight-list :global(.flight) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .flight-list :global(.fl-times) {
+      grid-column: 1 / -1;
+      order: 3;
+    }
+    .flight-list :global(.fl-actions) {
+      grid-column: 1 / -1;
+      order: 4;
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+</style>
+
+<script>
+  import { find, label, loadAirports, type Airport } from '../scripts/airport-picker';
+
+  /** The fare is shown as a range: from the Google fare (rounded) up by this much, for the agency's margin */
+  const RANGE = { percent: 6, atLeast: 500 };
+
+  interface Flight {
+    price: number;
+    airlines: string[];
+    logo: string | null;
+    numbers: string[];
+    depart: { code?: string; time?: string };
+    arrive: { code?: string; time?: string };
+    stops: number;
+    via: { code?: string; duration?: number; overnight: boolean }[];
+    duration: number | null;
+  }
+  interface Answer {
+    status: 'ok' | 'limit' | 'error' | 'unavailable' | 'invalid' | 'forbidden';
+    flights?: Flight[];
+    adults?: number;
+    ret?: boolean;
+    checked?: string;
+    typical?: [number, number] | null;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-results]')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector(s) as T;
+  const list = $<HTMLOListElement>('[data-list]');
+  const state = $<HTMLElement>('[data-state]');
+  const contact = $<HTMLElement>('[data-contact]');
+  const note = $<HTMLElement>('[data-note]');
+  const title = $<HTMLElement>('[data-results-title]');
+  const meta = $<HTMLElement>('[data-results-meta]');
+  const nonstopWrap = $<HTMLElement>('[data-nonstop-wrap]');
+  const nonstop = $<HTMLInputElement>('[data-nonstop]');
+
+  const q = new URLSearchParams(location.search);
+  const from = (q.get('from') || '').toUpperCase();
+  const to = (q.get('to') || '').toUpperCase();
+  const date = q.get('date') || '';
+  const ret = q.get('return') || '';
+  const adults = Math.max(1, parseInt(q.get('adults') || '1', 10) || 1);
+
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const pretty = (d: string) => {
+    const [y, m, day] = d.split('-').map(Number);
+    return y ? `${day} ${MONTHS[m - 1]} ${y}` : '';
+  };
+  const rupees = (n: number) => '₹' + n.toLocaleString('en-IN');
+  const range = (price: number) => {
+    const low = Math.floor(price / 100) * 100;
+    const high = Math.max(low + RANGE.atLeast, Math.ceil((price * (1 + RANGE.percent / 100)) / 100) * 100);
+    return [low, high] as const;
+  };
+  /** Text from the fare service is escaped before it goes into the page */
+  const esc = (s: unknown) =>
+    String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  const safeLogo = (u: string | null) => (u && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : '');
+  const hhmm = (t?: string) => (t ? t.slice(-5) : '');
+  const dayOf = (t?: string) => (t ? t.slice(0, 10) : '');
+  const hours = (min?: number | null) => (min ? `${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} m` : ''}` : '');
+  const travellers = `${adults} traveller${adults === 1 ? '' : 's'}`;
+
+  let places: Airport[] = [];
+  const place = (code?: string) => {
+    const a = code ? find(places, code) : null;
+    return a ? label(a) : code || '';
+  };
+
+  const wa = (text: string) => `https://wa.me/${root.dataset.wa}?text=${encodeURIComponent(text)}`;
+  const tripLines = () => [
+    `From: ${place(from)}`,
+    `To: ${place(to)}`,
+    `Departure: ${pretty(date)}`,
+    `Return: ${ret ? pretty(ret) : 'One way'}`,
+    `Travellers: ${adults}`,
+  ];
+
+  const showContact = (heading: string, text?: string) => {
+    state.hidden = true;
+    list.hidden = true;
+    note.hidden = true;
+    nonstopWrap.hidden = true;
+    contact.hidden = false;
+    $<HTMLElement>('[data-contact-title]').textContent = heading;
+    if (text) $<HTMLElement>('[data-contact-text]').textContent = text;
+    $<HTMLAnchorElement>('[data-contact-wa]').href = wa(
+      ['Hi Fly Guide, please send me the best flight options for my trip.', '', ...tripLines(), 'Name: '].join('\n'),
+    );
+  };
+
+  const card = (f: Flight, cheapest: boolean) => {
+    const li = document.createElement('li');
+    li.className = 'flight' + (cheapest ? ' is-cheapest' : '');
+    const [low, high] = range(f.price);
+    const airline = f.airlines.join(' + ') || 'Flight';
+    const plusDay = dayOf(f.arrive.time) > dayOf(f.depart.time) ? '<sup>+1</sup>' : '';
+    const stopsText =
+      f.stops === 0
+        ? 'Non-stop'
+        : `${f.stops} stop${f.stops > 1 ? 's' : ''}${f.via.length ? ' via ' + f.via.map((v) => v.code).join(', ') : ''}`;
+    const book = [
+      'Hi Fly Guide, I would like to book this flight:',
+      '',
+      `${airline} ${f.numbers.join(' / ')}`.trim(),
+      `${place(f.depart.code)} ${hhmm(f.depart.time)} to ${place(f.arrive.code)} ${hhmm(f.arrive.time)}, ${stopsText.toLowerCase()}`,
+      `Date: ${pretty(date)}${ret ? `, return ${pretty(ret)}` : ''}`,
+      `Travellers: ${adults}`,
+      `Fare shown: ${rupees(low)} to ${rupees(high)}`,
+      'Name: ',
+    ].join('\n');
+
+    const logo = safeLogo(f.logo);
+    li.innerHTML = `
+      <div class="fl-airline">
+        ${logo ? `<img src="${logo}" alt="" width="32" height="32" loading="lazy" referrerpolicy="no-referrer" />` : ''}
+        <div><p class="fl-name"></p><p class="fl-small fl-numbers"></p></div>
+      </div>
+      <div class="fl-times">
+        <div><p class="fl-time">${esc(hhmm(f.depart.time))}</p><p class="fl-small">${esc(f.depart.code)}</p></div>
+        <div class="fl-line"><span>${esc(hours(f.duration))}</span><span>${esc(stopsText)}</span></div>
+        <div><p class="fl-time">${esc(hhmm(f.arrive.time))}${plusDay}</p><p class="fl-small">${esc(f.arrive.code)}</p></div>
+      </div>
+      <div>
+        ${cheapest ? '<span class="fl-tag">Cheapest</span>' : ''}
+        <p class="fl-price">${rupees(low)} – ${rupees(high)}</p>
+        <p class="fl-small">${ret ? 'Return trip, ' : ''}${travellers}</p>
+      </div>
+      <div class="fl-actions">
+        <a class="btn" target="_blank" rel="noopener" data-book>WhatsApp to book</a>
+        <a class="btn btn--outline" href="tel:${root.dataset.tel}">Call to book</a>
+      </div>`;
+    li.querySelector('.fl-name')!.textContent = airline;
+    li.querySelector('.fl-numbers')!.textContent = f.numbers.join(' / ');
+    li.querySelector<HTMLAnchorElement>('[data-book]')!.href = wa(book);
+    return li;
+  };
+
+  const render = (flights: Flight[]) => {
+    const shown = nonstop.checked ? flights.filter((f) => f.stops === 0) : flights;
+    list.replaceChildren(...shown.map((f, i) => card(f, i === 0)));
+    list.hidden = false;
+  };
+
+  async function run() {
+    places = await loadAirports();
+    if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to) || !date) {
+      state.hidden = true;
+      title.textContent = 'Search for flights';
+      meta.textContent = 'Choose where you fly from and to, your date and travellers above, then press Search fares.';
+      return;
+    }
+    title.textContent = `${place(from)} to ${place(to)}`;
+    meta.textContent = `${pretty(date)}${ret ? ` to ${pretty(ret)}` : ', one way'}, ${travellers}`;
+
+    let answer: Answer;
+    try {
+      const api = new URLSearchParams({ from, to, date, adults: String(adults) });
+      if (ret) api.set('return', ret);
+      const res = await fetch(`/api/flights?${api}`, { headers: { Accept: 'application/json' } });
+      answer = await res.json();
+    } catch {
+      answer = { status: 'error' };
+    }
+
+    if (answer.status === 'invalid') {
+      return showContact('Please check your search', 'One of the details above does not look right. Check the airports and dates and search again, or send us your trip and we will help.');
+    }
+    if (answer.status !== 'ok') return showContact('Let us find the best fare for you');
+
+    const flights = answer.flights ?? [];
+    if (!flights.length) {
+      return showContact(
+        'No flights found for this date',
+        'Try a nearby date, or send us your trip. We can often find options, including connections the search does not show.',
+      );
+    }
+
+    state.hidden = true;
+    if (answer.typical) meta.textContent += `. Usual fare on this route: ${rupees(answer.typical[0])} to ${rupees(answer.typical[1])}`;
+    nonstopWrap.hidden = !flights.some((f) => f.stops === 0) || flights.every((f) => f.stops === 0);
+    nonstop.addEventListener('change', () => render(flights));
+    render(flights);
+    note.hidden = false;
+  }
+
+  run();
+</script>

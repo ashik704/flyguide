@@ -220,3 +220,13 @@ Files in `/_astro/` have content hashes in their names, so they are cached for a
 - `npm run globe:points`: regenerates `src/data/land-points.json` (the dots on the old globe, which is no longer on the home page).
 - `npm run icons`: regenerates the favicons and app icons from `public/favicon.svg`.
 - `src/assets/brand/hero-plane.jpg` is a still picture of the 3D hero scene. Recapture it if the scene's look changes.
+
+## Flight fare search
+
+The trip form ("Get a fare or a holiday plan") has **Search fares** for flight tickets. It opens `/flights/`, which lists flights for any route, cheapest first, each as a fare range with **WhatsApp to book** and **Call to book**. Fly Guide books by phone; there is no online payment.
+
+- **Airports:** `public/data/airports.json`, about 4,000 airports with passenger flights from [OurAirports](https://ourairports.com/data/) (public domain). Suggestions as you type, with local names (Kozhikode, Cochin, Trivandrum…) and Kerala, Gulf and other common airports first (`src/scripts/airport-picker.ts`).
+- **Fares:** `functions/api/flights.ts`, a free Cloudflare Pages Function that asks Google Flights through [SerpApi](https://serpapi.com/google-flights-api). The key is a Cloudflare secret, **`SERPAPI_KEY`** (Pages project > Settings > Variables and secrets, for Production and Preview). It is never in the code.
+- **Searches:** each new search uses one SerpApi search (free plan: 250 a month). The same search is answered from Cloudflare's cache for 6 hours at no cost. When the searches run out, or anything fails, the page shows "Let us find the best fare for you" with WhatsApp and Call buttons. More searches: upgrade the SerpApi plan; nothing in the code changes.
+- **Fare range:** the Google fare rounded down, up to 6% more (at least ₹500), set by `RANGE` in `src/pages/flights.astro`.
+- `/flights/` is not indexed by search engines.

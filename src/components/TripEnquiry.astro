@@ -9,43 +9,22 @@ interface Props {
   headingLevel?: 'h2' | 'h3';
   defaultTo?: string;
   defaultTrip?: 'flight' | 'holiday';
+  /** Fill the form from the address (?from=COK&to=DXB&date=…), on the flight results page */
+  prefill?: boolean;
 }
 
-const { id = 'plan', heading = 'Plan your trip', headingLevel = 'h2', defaultTo = '', defaultTrip = 'flight' } = Astro.props;
+const {
+  id = 'plan',
+  heading = 'Plan your trip',
+  headingLevel = 'h2',
+  defaultTo = '',
+  defaultTrip = 'flight',
+  prefill = false,
+} = Astro.props;
 const Heading = headingLevel;
 const uid = id;
 
-const airports = [
-  'Kochi (COK)',
-  'Kozhikode (CCJ)',
-  'Kannur (CNN)',
-  'Thiruvananthapuram (TRV)',
-  'Coimbatore (CJB)',
-  'Bengaluru (BLR)',
-  'Chennai (MAA)',
-  'Mumbai (BOM)',
-  'Delhi (DEL)',
-  'Goa (GOI)',
-  'Jaipur (JAI)',
-  'Udaipur (UDR)',
-  'Varanasi (VNS)',
-  'Dubai (DXB)',
-  'Abu Dhabi (AUH)',
-  'Sharjah (SHJ)',
-  'Doha (DOH)',
-  'Muscat (MCT)',
-  'Bahrain (BAH)',
-  'Kuwait (KWI)',
-  'Riyadh (RUH)',
-  'Jeddah (JED)',
-  'Dammam (DMM)',
-  'Kuala Lumpur (KUL)',
-  'Bangkok (BKK)',
-  'Singapore (SIN)',
-  'Malé (MLE)',
-  'Cairo (CAI)',
-  'London (LHR)',
-];
+// Airports come from public/data/airports.json as you type (src/scripts/airport-picker.ts)
 const holidayPlaces = destinations.map((d) => d.name);
 ---
 
@@ -58,6 +37,7 @@ const holidayPlaces = destinations.map((d) => d.name);
   data-enquiry
   data-wa={business.whatsapp}
   data-email={business.email}
+  data-prefill={prefill ? '' : undefined}
   novalidate
 >
   <div class="pass-main">
@@ -79,7 +59,7 @@ const holidayPlaces = destinations.map((d) => d.name);
     <div class="fields">
       <div class="field field-from">
         <label for={`${uid}-from`}>From</label>
-        <input id={`${uid}-from`} list={`${uid}-airports`} value="Kochi (COK)" autocomplete="off" required data-from />
+        <input id={`${uid}-from`} value="Kochi (COK)" placeholder="City or airport" autocomplete="off" required data-from />
       </div>
       <button class="swap" type="button" aria-label="Swap from and to" data-swap>
         <Icon name="arrow" size={18} />
@@ -88,9 +68,9 @@ const holidayPlaces = destinations.map((d) => d.name);
         <label for={`${uid}-to`}>To</label>
         <input
           id={`${uid}-to`}
-          list={`${uid}-places`}
+          data-places={`${uid}-places`}
           value={defaultTo}
-          placeholder="City or country"
+          placeholder="City or airport"
           autocomplete="off"
           required
           data-to
@@ -128,20 +108,23 @@ const holidayPlaces = destinations.map((d) => d.name);
       <span class="stub-code" data-stub-to>{defaultTo ? defaultTo.slice(0, 3).toUpperCase() : '???'}</span>
     </div>
     <p class="stub-meta"><span data-stub-date>Pick a date</span>, <span data-stub-pax>1 traveller</span></p>
-    <button class="btn stub-btn" type="submit">
+    <button class="btn stub-btn" type="button" data-search-btn>
+      <Icon name="plane" />
+      Search fares
+    </button>
+    <button class="btn stub-btn" type="submit" data-wa-btn>
       <Icon name="whatsapp" />
       Send on WhatsApp
     </button>
     <button class="stub-alt" type="button" data-email-btn>Send by email instead</button>
-    <p class="stub-note">We reply with fares and options. Prefer to talk? Call <a href={`tel:${business.phones[0].tel}`}>{business.phones[0].display}</a>.</p>
+    <p class="stub-note">
+      <span data-note-flight>See fares from many airlines, then book with us.</span>
+      <span data-note-holiday>We reply with fares and options.</span>{' '}
+      Prefer to talk? Call <a href={`tel:${business.phones[0].tel}`}>{business.phones[0].display}</a>.</p>
   </div>
 
-  <datalist id={`${uid}-airports`}>
-    {airports.map((a) => <option value={a} />)}
-  </datalist>
   <datalist id={`${uid}-places`}>
     {holidayPlaces.map((p) => <option value={p} />)}
-    {airports.map((a) => <option value={a} />)}
   </datalist>
 </form>
 
@@ -404,6 +387,66 @@ const holidayPlaces = destinations.map((d) => d.name);
     width: 100%;
   }
 
+  /* Flight ticket: "Search fares" first, WhatsApp as the plainer second choice. Holiday: WhatsApp only. */
+  .pass:not(.is-holiday) [data-wa-btn] {
+    --btn-bg: transparent;
+    --btn-fg: #fff;
+    --btn-border: rgb(var(--on-night-rgb) / 0.45);
+  }
+
+  .pass.is-holiday [data-search-btn],
+  .pass.is-holiday [data-note-flight],
+  .pass:not(.is-holiday) [data-note-holiday] {
+    display: none;
+  }
+
+  /* Airport suggestions under the From / To boxes (built by src/scripts/airport-picker.ts) */
+  .field-from,
+  .field-to {
+    position: relative;
+  }
+
+  .pass :global(.ac-list) {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 6px);
+    left: 0;
+    width: max(100%, 300px);
+    max-height: 320px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    border-radius: 12px;
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 18px 40px -12px rgb(var(--night-rgb) / 0.35);
+  }
+
+  .pass :global(.ac-list li) {
+    display: grid;
+    gap: 2px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .pass :global(.ac-list li:hover),
+  .pass :global(.ac-list li[aria-selected='true']) {
+    background: var(--cloud);
+  }
+
+  .pass :global(.ac-main) {
+    font-weight: 650;
+    color: var(--ink);
+  }
+
+  .pass :global(.ac-sub) {
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
   .stub-alt {
     justify-self: center;
     padding: 6px 8px;
@@ -499,6 +542,8 @@ const holidayPlaces = destinations.map((d) => d.name);
 </style>
 
 <script>
+  import { attachPicker, codeOf as airportCode, find, label, loadAirports } from '../scripts/airport-picker';
+
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   const iso = (d: Date) => {
@@ -539,6 +584,21 @@ const holidayPlaces = destinations.map((d) => d.name);
     depart.min = today;
     ret.min = today;
 
+    // Flight ticket or holiday package: flights get airport suggestions and "Search fares";
+    // holidays keep the place list for "To" and go straight to WhatsApp
+    const isHoliday = () =>
+      (form.querySelector('[data-trip]:checked') as HTMLInputElement | null)?.value === 'Holiday package';
+    const setMode = () => {
+      const holiday = isHoliday();
+      form.classList.toggle('is-holiday', holiday);
+      if (holiday && to.dataset.places) to.setAttribute('list', to.dataset.places);
+      else to.removeAttribute('list');
+    };
+    form.querySelectorAll('[data-trip]').forEach((r) => r.addEventListener('change', setMode));
+    setMode();
+    attachPicker(from, { enabled: () => true, onPick: () => sync() });
+    attachPicker(to, { enabled: () => !isHoliday(), onPick: () => sync() });
+
     const sync = () => {
       stubFrom.textContent = codeOf(from.value);
       stubTo.textContent = codeOf(to.value);
@@ -559,18 +619,27 @@ const holidayPlaces = destinations.map((d) => d.name);
       sync();
     });
 
-    const validate = () => {
+    /** "search" checks what the fare search needs; "send" (WhatsApp / email) also needs a name */
+    const validate = (kind: 'send' | 'search' = 'send', codes?: { from: string | null; to: string | null }) => {
       const problems: { input: HTMLInputElement; message: string }[] = [];
       form.querySelectorAll<HTMLInputElement>('input').forEach((i) => i.removeAttribute('aria-invalid'));
       if (!from.value.trim()) problems.push({ input: from, message: 'Enter where you are travelling from.' });
+      else if (codes && !codes.from)
+        problems.push({ input: from, message: 'Choose the airport you fly from from the suggestions.' });
       if (!to.value.trim()) problems.push({ input: to, message: 'Enter where you want to go.' });
+      else if (codes && !codes.to) problems.push({ input: to, message: 'Choose the airport you fly to from the suggestions.' });
+      else if (codes && codes.from === codes.to)
+        problems.push({ input: to, message: 'Choose a different airport to fly to.' });
       if (!depart.value) problems.push({ input: depart, message: 'Choose a departure date.' });
       else if (depart.value < today) problems.push({ input: depart, message: 'Choose a departure date from today onwards.' });
       if (ret.value && depart.value && ret.value < depart.value)
         problems.push({ input: ret, message: 'The return date must be on or after the departure date.' });
       const n = parseInt(pax.value, 10);
       if (!n || n < 1) problems.push({ input: pax, message: 'Enter the number of travellers (at least 1).' });
-      if (!name.value.trim()) problems.push({ input: name, message: 'Enter your name so we know who to reply to.' });
+      else if (kind === 'search' && n > 9)
+        problems.push({ input: pax, message: 'For more than 9 travellers, send your trip on WhatsApp for a group fare.' });
+      if (kind === 'send' && !name.value.trim())
+        problems.push({ input: name, message: 'Enter your name so we know who to reply to.' });
 
       if (problems.length) {
         problems.forEach((p) => p.input.setAttribute('aria-invalid', 'true'));
@@ -608,6 +677,36 @@ const holidayPlaces = destinations.map((d) => d.name);
       if (win) win.opener = null;
       else window.location.href = url;
     });
+
+    // Search fares: open the results page for these airports, dates and travellers
+    $<HTMLButtonElement>('[data-search-btn]').addEventListener('click', async () => {
+      const list = await loadAirports();
+      const codes = { from: airportCode(from.value, list), to: airportCode(to.value, list) };
+      if (!validate('search', codes)) return;
+      const q = new URLSearchParams({ from: codes.from!, to: codes.to!, date: depart.value });
+      if (ret.value) q.set('return', ret.value);
+      q.set('adults', String(parseInt(pax.value, 10) || 1));
+      window.location.href = `/flights/?${q}`;
+    });
+
+    // On the results page: fill the form with the search being shown
+    if (form.dataset.prefill !== undefined) {
+      const q = new URLSearchParams(window.location.search);
+      const f = (q.get('from') || '').toUpperCase();
+      const t = (q.get('to') || '').toUpperCase();
+      if (q.get('date')) depart.value = q.get('date')!;
+      if (q.get('return')) ret.value = q.get('return')!;
+      if (q.get('adults')) pax.value = q.get('adults')!;
+      if (f || t) {
+        loadAirports().then((list) => {
+          const a = find(list, f);
+          const b = find(list, t);
+          if (a) from.value = label(a);
+          if (b) to.value = label(b);
+          sync();
+        });
+      }
+    }
 
     $<HTMLButtonElement>('[data-email-btn]').addEventListener('click', () => {
       if (!validate()) return;
