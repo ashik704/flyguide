@@ -62,6 +62,8 @@ export interface ItineraryVideo {
   author?: string;
   /** The clip's Pixabay page */
   source: string;
+  /** File name in public/videos/itineraries/ without .mp4, if not the itinerary's slug */
+  file?: string;
 }
 
 export interface Itinerary {
@@ -86,6 +88,15 @@ export interface Itinerary {
   photoPosition?: string;
   credit: PhotoCredit;
   video?: ItineraryVideo;
+  /**
+   * For a place with more than one plan: the place's slug in itineraryGroups (below). The place gets its
+   * own page listing its plans; each plan keeps its own detail page.
+   */
+  group?: string;
+  /** How this plan differs from the place's other plans, shown on the place page */
+  planName?: string;
+  /** Short silent clip for this plan's card on the place page: public/videos/cards/<name>.mp4 */
+  cardVideo?: string;
   /** Place shown on the overview map, and its label side there */
   hub: string;
   hubLabel?: LabelSide;
@@ -222,6 +233,9 @@ export const itineraries: Itinerary[] = [
     photoAlt: 'Rolling green tea gardens in the hills of Munnar, Kerala',
     credit: { author: 'Joydeep Chakraborty', ...BY_SA_4, source: 'https://commons.wikimedia.org/wiki/File:Munnar_tea_garden_Nov-2026_1.jpg' },
     video: { author: 'anijom', source: 'https://pixabay.com/videos/mountain-kerala-nature-landscape-304786/' },
+    group: 'kerala',
+    planName: 'Munnar, Thekkady and Alleppey from Kochi',
+    cardVideo: 'kerala-hills',
     hub: 'munnar',
     destinations: ['munnar', 'kumarakom'],
   },
@@ -602,10 +616,14 @@ export const itineraries: Itinerary[] = [
     hubLabel: 'e',
   },
   {
-    slug: 'thailand',
-    name: 'Thailand',
-    title: 'Thailand: Pattaya and Bangkok',
-    seoTitle: 'Thailand Itinerary: Pattaya and Bangkok in 4 Days',
+    slug: 'thailand-pattaya-bangkok',
+    name: 'Thailand Delight',
+    short: 'Thailand',
+    title: 'Thailand Delight: Pattaya and Bangkok',
+    seoTitle: 'Thailand Delight Itinerary: Pattaya and Bangkok in 4 Days',
+    group: 'thailand',
+    planName: 'Pattaya and Bangkok by private car',
+    cardVideo: 'bangkok-temple',
     region: 'international',
     nights: 3,
     days: 4,
@@ -647,8 +665,8 @@ export const itineraries: Itinerary[] = [
       },
     ],
     notes: [
-      'We can add the Alcazar cabaret show in Pattaya.',
-      'Safari World is closed on Mondays, so we plan the days around it.',
+      'All transfers are by private car: airport to Pattaya, Pattaya to Bangkok, and back to the airport.',
+      'Hotels: Golden Beach Hotel in Pattaya and Season Siam Hotel in Bangkok, or similar, with breakfast.',
       'Water sports at Coral Island are optional and paid there.',
       'We can book your flights and travel insurance too.',
     ],
@@ -659,7 +677,7 @@ export const itineraries: Itinerary[] = [
       ...BY_SA_3,
       source: 'https://commons.wikimedia.org/wiki/File:Templo_Wat_Arun,_Bangkok,_Tailandia,_2013-08-22,_DD_30.jpg',
     },
-    video: { author: 'Seaderen', source: 'https://pixabay.com/videos/bangkok-thailand-cityscape-skyline-381015/' },
+    video: { author: 'Seaderen', source: 'https://pixabay.com/videos/bangkok-thailand-cityscape-skyline-381015/', file: 'thailand' },
     hub: 'bangkok',
     hubLabel: 's',
     destinations: ['thailand'],
@@ -788,15 +806,18 @@ export const itineraries: Itinerary[] = [
     hubLabel: 'n',
   },
   {
-    slug: 'lakshadweep',
-    name: 'Lakshadweep',
+    slug: 'lakshadweep-thinnakara',
+    name: 'Lakshadweep with Thinnakara',
+    short: 'Lakshadweep',
     title: 'Lakshadweep: Agatti, Thinnakara and Kalpitti',
-    seoTitle: 'Lakshadweep Itinerary: Agatti, 3 Nights, 4 Days',
+    seoTitle: 'Lakshadweep Itinerary: Agatti and Thinnakara, 4 Days',
+    group: 'lakshadweep',
+    planName: 'Fixed departure: Thinnakara island and its sandbank',
     region: 'india',
     nights: 3,
     days: 4,
     summary:
-      'Lagoons, coral and white sand from a base on Agatti: a day on Thinnakara and its sandbank, a glass-bottom boat, and Kalpitti island.',
+      'A fixed-departure trip from a base on Agatti: a full day on Thinnakara island and its sandbank, then a glass-bottom boat and Kalpitti island.',
     start: 'Agatti airport',
     end: 'Agatti airport',
     stops: [
@@ -807,33 +828,33 @@ export const itineraries: Itinerary[] = [
     plan: [
       {
         title: 'Arrive on Agatti',
-        text: 'We meet you at Agatti airport, with a welcome drink at the resort. After lunch, see Agatti island: the beach, a walk around the island, the museum, and the eastern jetty where the fishing boats go out.',
+        text: 'We meet you at Agatti airport and take you to your stay. After freshening up, a local tour of Agatti island with the museum and the beach. The evening is free.',
         stops: ['agatti'],
         stay: 'Agatti',
       },
       {
         title: 'Thinnakara island and the sandbank',
-        text: 'A full-day boat trip to Thinnakara island, where the shallow lagoon has corals, turtles and bright fish. Snorkelling and kayaking, a packed lunch on the island, then the sandbank nearby before returning to Agatti.',
+        text: 'A full-day boat trip to Thinnakara island, where the clear, shallow water has corals, turtles and bright fish. A packed lunch on the island, then the sandbank nearby, surrounded by turquoise lagoon, before returning to Agatti.',
         stops: ['thinnakara', 'agatti'],
         stay: 'Agatti',
       },
       {
         title: 'Glass-bottom boat and Kalpitti island',
-        text: 'A glass-bottom boat ride over the coral reef; scuba diving is optional, at your own cost. In the afternoon, a boat through the lagoon to Kalpitti island, then back to Agatti.',
+        text: 'A glass-bottom boat ride; scuba diving is optional in the morning, at your own cost. After lunch, around 3 pm, a boat through the lagoon to Kalpitti island, then back to Agatti in the evening.',
         stops: ['kalpitti', 'agatti'],
         stay: 'Agatti',
       },
       {
         title: 'Departure',
-        text: 'Check out and transfer to Agatti airport.',
+        text: 'After breakfast, check out and transfer to Agatti airport.',
         stops: ['agatti'],
       },
     ],
     notes: [
-      'We arrange the entry permit you need to visit Lakshadweep.',
-      'Stay in a beach resort or a homestay, with all meals included.',
       'Plastic is banned on the islands: no disposable bottles, bags or wrappers.',
-      'Book scuba diving early, as slots fill up. Flights to Agatti are separate; we can book them.',
+      'Moving between islands needs permission; we plan the island visits for you.',
+      'Book scuba diving or water sports early, as slots fill up.',
+      'Flights to Agatti are separate; we can book them.',
     ],
     photo: lakshadweepPhoto,
     photoAlt: 'Coconut palms over a white beach and turquoise water on Agatti island, Lakshadweep',
@@ -844,6 +865,184 @@ export const itineraries: Itinerary[] = [
     },
     hub: 'agatti',
     hubLabel: 'w',
+  },
+  {
+    // From Fly Guide's "Lakshadweep package" quote (Island Escape)
+    slug: 'lakshadweep-island-escape',
+    name: 'Lakshadweep Island Escape',
+    short: 'Lakshadweep',
+    title: 'Lakshadweep Island Escape: Agatti, snorkelling and Kalpitti',
+    seoTitle: 'Lakshadweep Island Escape: Agatti, 3 Nights, 4 Days',
+    group: 'lakshadweep',
+    planName: 'Snorkelling, kayaking and Kalpitti, with all meals',
+    region: 'india',
+    nights: 3,
+    days: 4,
+    summary:
+      'Agatti island with snorkelling, kayaking, a glass-bottom boat and Kalpitti island, staying in a beach resort or a homestay with all meals.',
+    start: 'Agatti airport',
+    end: 'Agatti airport',
+    stops: [
+      { id: 'agatti', name: 'Agatti', lat: 10.8237, lon: 72.176, label: 'w' },
+      { id: 'kalpitti', name: 'Kalpitti island', lat: 10.885, lon: 72.205, label: 'e' },
+    ],
+    plan: [
+      {
+        title: 'Arrive on Agatti',
+        text: 'Our representative meets you at Agatti airport, with a welcome drink at the resort. After lunch, see Agatti: the beach, a walk around the island, the museum, and the eastern jetty, where the fishing boats go out and you can spot marine life.',
+        stops: ['agatti'],
+        stay: 'Agatti',
+      },
+      {
+        title: 'Snorkelling and kayaking',
+        text: 'A day in the water: shore snorkelling and coral-garden snorkelling to see the reef life, and kayaking across the clear lagoon. Scuba diving is optional, at your own cost.',
+        stops: ['agatti'],
+        stay: 'Agatti',
+      },
+      {
+        title: 'Glass-bottom boat and Kalpitti island',
+        text: 'A glass-bottom boat ride over the coral reef, then a visit to Kalpitti island.',
+        stops: ['kalpitti', 'agatti'],
+        stay: 'Agatti',
+      },
+      {
+        title: 'Departure',
+        text: 'Check out and transfer to Agatti airport.',
+        stops: ['agatti'],
+      },
+    ],
+    notes: [
+      'The entry permit, all meals, the stay, sightseeing and a tour guide are included.',
+      'Choose a beach resort or a homestay.',
+      'Flights to Agatti, scuba diving and other water activities are separate; we can book the flights.',
+      'Plastic is banned on the islands: no disposable bottles, bags or wrappers.',
+    ],
+    photo: lakshadweepPhoto,
+    photoAlt: 'Coconut palms over a white beach and turquoise water on Agatti island, Lakshadweep',
+    credit: {
+      author: 'Asssagar',
+      ...BY_SA_4,
+      source: 'https://commons.wikimedia.org/wiki/File:Lakshadweep_-_Agatti_Islands.jpg',
+    },
+    hub: 'agatti',
+    hubLabel: 'w',
+  },
+  {
+    // From Fly Guide's "THAILAND PACKAGE" quote for a group of six
+    slug: 'thailand-group-tour',
+    name: 'Thailand group tour',
+    short: 'Thailand',
+    title: 'Thailand group tour: Pattaya, Alcazar show and Bangkok',
+    seoTitle: 'Thailand Group Tour Itinerary: Pattaya and Bangkok, 4 Days',
+    group: 'thailand',
+    planName: 'For groups by van, with the Alcazar show',
+    cardVideo: 'bangkok-skyline',
+    region: 'international',
+    nights: 3,
+    days: 4,
+    summary:
+      'A group tour by van: the floating market, Tiger Park and the Alcazar show in Pattaya, Coral Island, then Safari World and a Bangkok temple tour.',
+    start: 'Bangkok airport',
+    end: 'Bangkok airport',
+    stops: [
+      { id: 'bkk', name: 'Bangkok airport', lat: 13.69, lon: 100.7501, label: 'e' },
+      { id: 'floating', name: 'Floating market', lat: 12.868, lon: 100.904, label: 's', minor: true },
+      { id: 'pattaya', name: 'Pattaya', lat: 12.9236, lon: 100.8825, label: 'e' },
+      { id: 'coral', name: 'Coral Island (Koh Larn)', lat: 12.918, lon: 100.783, label: 'w' },
+      { id: 'safari', name: 'Safari World', lat: 13.8604, lon: 100.7055, label: 'n' },
+      { id: 'bangkok', name: 'Bangkok temples', lat: 13.7377, lon: 100.5135, label: 'w' },
+    ],
+    plan: [
+      {
+        title: 'Arrive in Bangkok, on to Pattaya: floating market, Tiger Park and the Alcazar show',
+        text: 'We pick you up at Bangkok airport for the drive to Pattaya, visiting the floating market (entry and a 20-minute rowing boat) and Tiger Park (entry and tiger photos paid there). Check in around 2 pm, then the Alcazar cabaret show in the evening.',
+        stops: ['bkk', 'floating', 'pattaya'],
+        stay: 'Pattaya',
+      },
+      {
+        title: 'Coral Island with lunch',
+        text: 'After breakfast, a trip to Coral Island (Koh Larn) by shared van and shared speedboat, with lunch included. Water activities are paid there.',
+        stops: ['coral', 'pattaya'],
+        stay: 'Pattaya',
+      },
+      {
+        title: 'To Bangkok: Safari World and Marine Park',
+        text: 'Check out early for the drive to Bangkok and a day at Safari World and Marine Park, with an Indian lunch. Check in around 2 pm.',
+        stops: ['safari', 'bangkok'],
+        stay: 'Bangkok',
+      },
+      {
+        title: 'Bangkok temple tour, then departure',
+        text: 'After breakfast, check out and visit the Golden Temple and the Marble Temple, then on to Bangkok airport.',
+        stops: ['bangkok', 'bkk'],
+      },
+    ],
+    notes: [
+      'Planned for groups: travel by van, with 3-star hotels such as Boutique City Hotel in Pattaya and Ecotel in Bangkok.',
+      'Three breakfasts, two lunches and Thailand accident insurance are included.',
+      'Safari World is closed on Mondays, so we plan the days around it.',
+      'Flights and the Thailand visa are separate; we can arrange them.',
+    ],
+    photo: thailandPhoto,
+    photoAlt: 'The white and orange temple buildings of Wat Arun in Bangkok, among trimmed trees',
+    credit: {
+      author: 'Diego Delso',
+      ...BY_SA_3,
+      source: 'https://commons.wikimedia.org/wiki/File:Templo_Wat_Arun,_Bangkok,_Tailandia,_2013-08-22,_DD_30.jpg',
+    },
+    hub: 'bangkok',
+    hubLabel: 's',
+    destinations: ['thailand'],
+  },
+  {
+    // From Fly Guide's Munnar group trip from Mannarkad
+    slug: 'munnar-group-trip',
+    name: 'Munnar group trip',
+    short: 'Munnar',
+    title: 'Munnar group trip from Mannarkad',
+    seoTitle: 'Munnar Group Trip from Mannarkad: 2 Days with Food',
+    group: 'kerala',
+    planName: 'Munnar in 2 days from Mannarkad, food and DJ included',
+    region: 'kerala',
+    nights: 1,
+    days: 2,
+    summary:
+      'An overnight trip from Mannarkad to Munnar: tea gardens, Mattupetty and Kundala dams, Eravikulam National Park, Kalvari Mount and Idukki Dam, with food, a tour manager and a DJ night.',
+    start: 'Mannarkad, 10 pm the night before',
+    end: 'Mannarkad, after dinner',
+    stops: [
+      { id: 'mannarkad', name: 'Mannarkad', lat: 10.9938, lon: 76.4614, label: 'w' },
+      { id: 'munnar', name: 'Munnar', lat: 10.0889, lon: 77.0595, label: 'w' },
+      { id: 'mattupetty', name: 'Mattupetty Dam', lat: 10.1063, lon: 77.1247, label: 'n', minor: true },
+      { id: 'kundala', name: 'Kundala Dam', lat: 10.1426, lon: 77.1955, label: 'e', minor: true },
+      { id: 'eravikulam', name: 'Eravikulam National Park', lat: 10.1922, lon: 77.0864, label: 'n' },
+      { id: 'kalvari', name: 'Kalvari Mount', lat: 9.8315, lon: 77.0337, label: 'e' },
+      { id: 'idukki', name: 'Idukki Dam', lat: 9.8432, lon: 76.9762, label: 'w' },
+    ],
+    plan: [
+      {
+        title: 'Overnight to Munnar: tea, dams, Echo Point and Gap Road',
+        text: 'Leave Mannarkad at 10 pm and travel overnight to Munnar. After freshening up, see a tea research centre and tea factory, Mattupetty Dam and Kundala Dam, then lunch, Echo Point and Gap Road. Check in at the resort, with a pool and rain dance.',
+        stops: ['mannarkad', 'munnar', 'mattupetty', 'kundala', 'munnar'],
+        stay: 'Resort in Munnar',
+      },
+      {
+        title: 'Eravikulam, Kalvari Mount and Idukki Dam, then home',
+        text: 'After breakfast, Eravikulam National Park and Kalvari Mount, then lunch and the Idukki Dam park, with a DJ. Back to Mannarkad, with dinner on the way.',
+        stops: ['eravikulam', 'kalvari', 'idukki', 'mannarkad'],
+      },
+    ],
+    notes: [
+      'Included: transport (with tolls, parking and permits), all meals, refreshments, entry fees, a tour manager and the DJ.',
+      'Meals: Kerala breakfasts such as appam, idiyappam and poori with curry, chicken biryani for lunch, and chapati or porotta with alfaham or chicken for dinner.',
+      'Not included: camera fees, extra activities, auto rides and tips.',
+      'Eravikulam National Park is open from 9:30 am to 5:30 pm.',
+    ],
+    photo: keralaPhoto,
+    photoAlt: 'Rolling green tea gardens in the hills of Munnar, Kerala',
+    credit: { author: 'Joydeep Chakraborty', ...BY_SA_4, source: 'https://commons.wikimedia.org/wiki/File:Munnar_tea_garden_Nov-2026_1.jpg' },
+    hub: 'munnar',
+    destinations: ['munnar'],
   },
   {
     slug: 'kochi-day-trip',
@@ -891,12 +1090,15 @@ export const itineraries: Itinerary[] = [
 const ORDER = [
   'kashmir',
   'explore-kerala',
+  'munnar-group-trip',
   'dubai',
-  'thailand',
+  'thailand-pattaya-bangkok',
+  'thailand-group-tour',
   'europe',
   'malaysia',
   'vietnam',
-  'lakshadweep',
+  'lakshadweep-thinnakara',
+  'lakshadweep-island-escape',
   'goa',
   'varanasi-prayagraj-ayodhya',
   'hyderabad',
@@ -904,6 +1106,94 @@ const ORDER = [
   'kochi-day-trip',
 ];
 itineraries.sort((a, b) => ORDER.indexOf(a.slug) - ORDER.indexOf(b.slug));
+
+// ---------- Places with more than one plan ----------
+// Each gets a page at /itineraries/<slug>/ listing its plans (src/components/ItineraryGroupPage.astro).
+// Its plans name it in their `group` field.
+
+export interface ItineraryGroup {
+  slug: string;
+  name: string;
+  title: string;
+  seoTitle: string;
+  summary: string;
+  /** Looping clip behind the page title on large screens (a file in public/videos/itineraries) */
+  video?: ItineraryVideo;
+}
+
+export const itineraryGroups: ItineraryGroup[] = [
+  {
+    slug: 'kerala',
+    name: 'Kerala',
+    title: 'Kerala: choose your plan',
+    seoTitle: 'Kerala Itineraries: Munnar, Thekkady, Alleppey and Group Trips',
+    summary:
+      'A full Kerala tour from Kochi, with tea hills, spice gardens and a houseboat night, or a short Munnar group trip from Mannarkad.',
+    video: { author: 'anijom', source: 'https://pixabay.com/videos/mountain-kerala-nature-landscape-304786/', file: 'explore-kerala' },
+  },
+  {
+    slug: 'thailand',
+    name: 'Thailand',
+    title: 'Thailand: choose your plan',
+    seoTitle: 'Thailand Itineraries: Pattaya and Bangkok Plans',
+    summary:
+      'Two ways to see Pattaya and Bangkok in four days: by private car, or as a group by van with the Alcazar show.',
+    video: { author: 'Seaderen', source: 'https://pixabay.com/videos/bangkok-thailand-cityscape-skyline-381015/', file: 'thailand' },
+  },
+  {
+    slug: 'lakshadweep',
+    name: 'Lakshadweep',
+    title: 'Lakshadweep: choose your plan',
+    seoTitle: 'Lakshadweep Itineraries: Agatti, Thinnakara and Kalpitti',
+    summary:
+      'Two ways to see the lagoons from a base on Agatti: a fixed departure with a day on Thinnakara island, or an island escape with snorkelling and kayaking.',
+  },
+];
+
+/** Where each plan-card clip (public/videos/cards) came from, for the Credits page */
+export const cardVideoCredits: Record<string, ItineraryVideo> = {
+  'bangkok-temple': { author: 'Napong', source: 'https://pixabay.com/videos/synagogue-temple-building-beauty-260376/' },
+  'bangkok-skyline': { author: 'Seaderen', source: 'https://pixabay.com/videos/bangkok-thailand-cityscape-skyline-381015/' },
+  'kerala-hills': { author: 'anijom', source: 'https://pixabay.com/videos/mountain-kerala-nature-landscape-304786/' },
+};
+
+export const groupPlans = (slug: string) => itineraries.filter((it) => it.group === slug);
+export const groupUrl = (g: ItineraryGroup) => `/itineraries/${g.slug}/`;
+export const groupBySlug = (slug: string) => itineraryGroups.find((g) => g.slug === slug);
+
+/** One entry per place, in the itinerary order: places with several plans appear once, as their group */
+export type Listing =
+  | { kind: 'plan'; it: Itinerary }
+  | { kind: 'group'; group: ItineraryGroup; plans: Itinerary[]; it: Itinerary };
+
+export function listings(): Listing[] {
+  const out: Listing[] = [];
+  const done = new Set<string>();
+  for (const it of itineraries) {
+    if (!it.group) {
+      out.push({ kind: 'plan', it });
+      continue;
+    }
+    if (done.has(it.group)) continue;
+    done.add(it.group);
+    const group = groupBySlug(it.group);
+    if (!group) throw new Error(`Itinerary "${it.slug}" names an unknown group "${it.group}"`);
+    out.push({ kind: 'group', group, plans: groupPlans(it.group), it });
+  }
+  return out;
+}
+
+export const listingUrl = (l: Listing) => (l.kind === 'group' ? groupUrl(l.group) : itineraryUrl(l.it));
+export const listingName = (l: Listing) => (l.kind === 'group' ? l.group.name : l.it.name);
+
+/** "3 nights, 4 days" for one plan; "1 to 5 nights" style range for a place with several */
+export function listingLength(l: Listing) {
+  if (l.kind === 'plan') return nightsDays(l.it);
+  const days = l.plans.map((p) => p.days);
+  const lo = Math.min(...days);
+  const hi = Math.max(...days);
+  return lo === hi ? `${lo} days` : `${lo} to ${hi} days`;
+}
 
 // ---------- Helpers ----------
 

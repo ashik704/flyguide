@@ -230,3 +230,12 @@ Files in `/_astro/` have content hashes in their names, so they are cached for a
 - **Calendar:** flatpickr (MIT), loaded after the page is ready (`src/scripts/trip-calendar.ts`). Past dates cannot be picked; on a round trip the return calendar opens next and the days between are shaded.
 - **WhatsApp number** of the visitor: optional.
 - **Email alert:** each enquiry is also emailed to Fly Guide by `functions/api/lead.ts` (a free Cloudflare Pages Function), in case the visitor never presses Send in WhatsApp. It needs a free [Resend](https://resend.com) account with flyguide.in verified, and the Cloudflare secret **`RESEND_API_KEY`** (Pages project > Settings > Variables and secrets). Optional: `LEAD_TO` (default flyguidetours@gmail.com) and `LEAD_FROM`. Without the key nothing is sent and the form works as before. For local testing with `wrangler pages dev dist`, put secrets in `.dev.vars` (never committed).
+
+## Places with several plans (Thailand, Lakshadweep, Kerala)
+
+A place can have more than one itinerary plan. Give each plan `group: '<place>'`, a `planName` (how it differs) and optionally a `cardVideo`, and add the place to `itineraryGroups` in `src/data/itineraries.ts`.
+
+- **Itineraries page and maps:** the place shows once, with a "2 plans" badge, and opens `/itineraries/<place>/` (`src/components/ItineraryGroupPage.astro`), which lists its plans. Each plan keeps its own day-by-day page (`src/components/ItineraryDetail.astro`), with the place in its breadcrumb.
+- **Videos:** the place page has the place's clip behind its title (laptops and desktops), and each plan card can have a short clip from `public/videos/cards/` that plays while the card is on screen (`src/scripts/card-video.ts`). Phones, reduced motion and data saver get photos. Card clips are about 640px wide and 200–350 KB; credits are in `cardVideoCredits` and appear on the Credits page.
+- **Current plans:** Thailand (Thailand Delight by private car; group tour by van with the Alcazar show), Lakshadweep (fixed departure with Thinnakara; Island Escape with snorkelling and kayaking), Kerala (Explore Kerala; Munnar group trip from Mannarkad). All from Fly Guide's own quotes; no prices are shown.
+- **Lakshadweep has no video:** no free clip of Lakshadweep itself was found, so it keeps photos rather than footage of another island.

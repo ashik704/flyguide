@@ -1,0 +1,580 @@
+---
+// One itinerary plan's page: banner (with its video on large screens), route map, day plan, notes and
+// WhatsApp enquiry. Rendered by src/pages/itineraries/[slug].astro.
+import { Picture, getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHero from './PageHero.astro';
+import RouteMap from './RouteMap.astro';
+import ItineraryCard from './ItineraryCard.astro';
+import CtaBand from './CtaBand.astro';
+import Icon from './Icon.astro';
+import { destinations, regionLabels } from '../data/destinations';
+import {
+  itineraries,
+  itineraryUrl,
+  nightsDays,
+  routeNames,
+  stopById,
+  enquiryMessage,
+  groupBySlug,
+  groupPlans,
+  groupUrl,
+  type Itinerary,
+} from '../data/itineraries';
+import { business, whatsappLink } from '../config/site';
+import '../styles/trip-banner.css';
+
+interface Props {
+  itinerary: Itinerary;
+}
+
+const { itinerary: it } = Astro.props;
+const site = Astro.site ?? new URL(Astro.url.origin);
+const url = new URL(itineraryUrl(it), site).href;
+const wa = whatsappLink(enquiryMessage(it, url));
+const route = routeNames(it);
+
+const descSuffix = ' Day-by-day itinerary by Fly Guide Travel and Tours, Thrissur.';
+const seoDescription = it.summary.length + descSuffix.length <= 165 ? it.summary + descSuffix : it.summary;
+const og = await getImage({ src: it.photo, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
+
+const related = (it.destinations ?? [])
+  .map((slug) => destinations.find((d) => d.slug === slug))
+  .filter((d): d is (typeof destinations)[number] => Boolean(d));
+// A plan of a place with several plans: its other plans come first under "More itineraries"
+const group = it.group ? groupBySlug(it.group) : undefined;
+const siblings = group ? groupPlans(group.slug).filter((x) => x.slug !== it.slug) : [];
+const others = [
+  ...siblings,
+  ...itineraries.filter((x) => x.slug !== it.slug && !siblings.includes(x) && x.region === it.region),
+  ...itineraries.filter((x) => x.slug !== it.slug && !siblings.includes(x) && x.region !== it.region),
+].slice(0, 3);
+
+const breadcrumbs = [
+  { name: 'Itineraries', path: '/itineraries/' },
+  ...(group ? [{ name: group.name, path: groupUrl(group) }] : []),
+  { name: it.name, path: itineraryUrl(it) },
+];
+
+const tripSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'TouristTrip',
+  name: it.title,
+  description: it.summary,
+  url,
+  image: new URL(og.src, site).href,
+  provider: { '@id': `${new URL('/', site).href}#agency` },
+  itinerary: {
+    '@type': 'ItemList',
+    numberOfItems: it.plan.length,
+    itemListElement: it.plan.map((d, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: `Day ${i + 1}: ${d.title}`,
+      description: d.text,
+    })),
+  },
+};
+---
+
+<Base
+  title={it.seoTitle}
+  description={seoDescription}
+  image={og.src}
+  imageAlt={it.photoAlt}
+  breadcrumbs={breadcrumbs}
+  jsonLd={tripSchema}
+>
+  <PageHero title={it.title} lead={it.summary} breadcrumbs={breadcrumbs}>
+    {
+      it.video && (
+        <div slot="backdrop" class="trip-video" data-trip-video={`/videos/itineraries/${it.video.file ?? it.slug}.mp4`} aria-hidden="true" />
+      )
+    }
+    <div slot="actions">
+      <dl class="trip-facts">
+        <div>
+          <dt>Duration</dt>
+          <dd>{nightsDays(it)}</dd>
+        </div>
+        <div>
+          <dt>Starts</dt>
+          <dd>{it.start}</dd>
+        </div>
+        <div>
+          <dt>Ends</dt>
+          <dd>{it.end}</dd>
+        </div>
+      </dl>
+      <div class="hero-actions">
+        <a class="btn" href={wa} target="_blank" rel="noopener">
+          <Icon name="whatsapp" />
+          Enquire on WhatsApp
+        </a>
+        <a class="btn btn--on-night" href="#day-plan">
+          <Icon name="route" />
+          See the day plan
+        </a>
+      </div>
+    </div>
+    <div slot="aside" class="trip-photo">
+      <div class="trip-photo-frame">
+        <Picture
+          src={it.photo}
+          alt={it.photoAlt}
+          widths={[420, 640, 900, 1200]}
+          sizes="(max-width: 880px) 92vw, 520px"
+          formats={['avif', 'webp']}
+          loading="eager"
+          fetchpriority="high"
+          style={it.photoPosition ? `object-position:${it.photoPosition}` : undefined}
+        />
+        <span class="trip-photo-region" data-region={it.region}>{regionLabels[it.region]}</span>
+      </div>
+    </div>
+  </PageHero>
+
+  <section class="section plan" id="day-plan">
+    <div class="container">
+      <div class="section-head">
+        <h2>Route and day plan</h2>
+        <ol class="route-line" aria-label="Route">
+          {route.map((name) => <li>{name}</li>)}
+        </ol>
+      </div>
+      <div class="plan-grid">
+        <div class="plan-map">
+          <RouteMap itinerary={it} id="route-map" />
+        </div>
+        <ol class="days">
+          {
+            it.plan.map((d, i) => (
+              <li class="day" data-day-item={i + 1}>
+                <div class="day-num" aria-hidden="true">
+                  <span>Day</span>
+                  <strong>{i + 1}</strong>
+                </div>
+                <div class="day-body">
+                  <h3>
+                    <span class="visually-hidden">Day {i + 1}: </span>
+                    {d.title}
+                  </h3>
+                  <p>{d.text}</p>
+                  <ul class="day-stops" aria-label="Places">
+                    {[...new Set(d.stops)].map((id) => (
+                      <li>
+                        <Icon name="pin" size={15} />
+                        {stopById(it, id).name}
+                      </li>
+                    ))}
+                  </ul>
+                  {d.stay && (
+                    <p class="day-stay">
+                      <Icon name="hotel" size={18} />
+                      Night: {d.stay}
+                    </p>
+                  )}
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--cloud">
+    <div class="container know-grid">
+      <div>
+        <h2>Good to know</h2>
+        <ul class="notes">
+          {
+            it.notes.map((n) => (
+              <li>
+                <Icon name="check" size={20} />
+                {n}
+              </li>
+            ))
+          }
+        </ul>
+        {
+          related.length > 0 && (
+            <p class="related">
+              More about{' '}
+              {related.map((d, i) => (
+                <>
+                  {i > 0 && (i === related.length - 1 ? ' and ' : ', ')}
+                  <a class="text-link" href={`/destinations/${d.slug}/`}>
+                    {d.name}
+                  </a>
+                </>
+              ))}
+              .
+            </p>
+          )
+        }
+      </div>
+      <aside class="enquire" aria-labelledby="enquire-title">
+        <h2 id="enquire-title">Want this trip?</h2>
+        <p>
+          Send this itinerary to us on WhatsApp with your dates and the number of travellers. We reply with hotel options and
+          a price, and can change any day, add flights, or make it longer or shorter.
+        </p>
+        <a class="btn" href={wa} target="_blank" rel="noopener">
+          <Icon name="whatsapp" />
+          Send this itinerary on WhatsApp
+        </a>
+        <a class="enquire-call" href={`tel:${business.phones[0].tel}`}>
+          <Icon name="phone" size={18} />
+          Or call {business.phones[0].display}
+        </a>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head section-head--split">
+        <h2>{group ? `More ${group.name} plans and trips` : 'More itineraries'}</h2>
+        <a class="text-link" href="/itineraries/">
+          All itineraries
+          <Icon name="arrow" />
+        </a>
+      </div>
+      <div class="others">
+        {
+          others.map((x) => (
+            <div data-s3d="rise">
+              <ItineraryCard itinerary={x} />
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <CtaBand
+    title="Want a different plan?"
+    text="We have itineraries for many more places. Tell us where you want to go and we will send a day-by-day plan."
+    message="Hi Fly Guide, I would like an itinerary for: "
+  />
+</Base>
+
+<style>
+  .trip-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 36px;
+    margin: 28px 0 0;
+  }
+
+  .trip-facts dt {
+    font-size: 0.875rem;
+    color: var(--on-night-muted);
+  }
+
+  .trip-facts dd {
+    margin: 2px 0 0;
+    font-weight: 650;
+    color: #fff;
+  }
+
+  .route-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--step-1);
+    font-weight: 600;
+    color: var(--navy);
+  }
+
+  .route-line li {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .route-line li + li::before {
+    content: '';
+    width: 26px;
+    height: 2px;
+    margin: 0 10px;
+    background: repeating-linear-gradient(90deg, var(--orange) 0 5px, transparent 5px 9px);
+  }
+
+  .plan-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(28px, 5vw, 72px);
+    align-items: start;
+  }
+
+  .plan-map {
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+  }
+
+  .days {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 14px;
+  }
+
+  /* The dashed line joining the days */
+  .days::before {
+    content: '';
+    position: absolute;
+    left: 31px;
+    top: 24px;
+    bottom: 24px;
+    border-left: 2px dashed rgb(var(--orange-rgb) / 0.5);
+  }
+
+  .day {
+    position: relative;
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 18px;
+    padding: 18px 18px 18px 0;
+    border-radius: var(--r-m);
+    transition: background-color 0.3s ease;
+  }
+
+  .day.is-active {
+    background: var(--paper);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+
+  .day-num {
+    position: relative;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--paper);
+    box-shadow: inset 0 0 0 2px var(--line-strong);
+    line-height: 1;
+    transition:
+      background-color 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+
+  .day-num span {
+    font-size: 0.75rem;
+    font-weight: 650;
+    color: var(--muted);
+  }
+
+  .day-num strong {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 780;
+    color: var(--navy);
+  }
+
+  .day.is-active .day-num {
+    background: var(--orange);
+    box-shadow: none;
+  }
+
+  .day.is-active .day-num span,
+  .day.is-active .day-num strong {
+    color: var(--on-orange);
+  }
+
+  .day-body {
+    display: grid;
+    gap: 10px;
+    padding-top: 4px;
+  }
+
+  .day-body p {
+    color: var(--muted);
+  }
+
+  .day-stops {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 2px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .day-stops li {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px 3px 8px;
+    border-radius: 999px;
+    background: var(--mint);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--navy);
+  }
+
+  .day-stops :global(svg) {
+    color: var(--orange);
+  }
+
+  .day-stay {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--ink) !important;
+  }
+
+  .day-stay :global(svg) {
+    color: var(--teal);
+  }
+
+  .know-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: clamp(28px, 5vw, 72px);
+    align-items: start;
+  }
+
+  .know-grid h2 {
+    font-size: var(--step-3);
+  }
+
+  .notes {
+    display: grid;
+    gap: 14px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .notes li {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .notes :global(svg) {
+    margin-top: 3px;
+    color: var(--region-kerala);
+  }
+
+  .related {
+    margin-top: 24px;
+  }
+
+  .enquire {
+    display: grid;
+    gap: 16px;
+    justify-items: start;
+    padding: clamp(24px, 4vw, 36px);
+    border-radius: var(--r-l);
+    background: var(--grad-night) var(--night);
+    color: var(--on-night);
+  }
+
+  .enquire h2 {
+    color: #fff;
+  }
+
+  .enquire p {
+    color: var(--on-night-muted);
+  }
+
+  .enquire-call {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--on-night);
+    text-underline-offset: 3px;
+  }
+
+  .others {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(16px, 2.4vw, 28px);
+  }
+
+  @media (max-width: 980px) {
+    .plan-grid,
+    .know-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .plan-map {
+      position: relative;
+      top: 0;
+    }
+    .others {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .others {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .day {
+      grid-template-columns: 52px minmax(0, 1fr);
+      gap: 14px;
+    }
+    .day-num {
+      width: 52px;
+      height: 52px;
+    }
+    .days::before {
+      left: 25px;
+    }
+  }
+</style>
+
+<script>
+  import { initTripVideo } from '../scripts/trip-video';
+
+  const tripVideo = document.querySelector<HTMLElement>('[data-trip-video]');
+  if (tripVideo) initTripVideo(tripVideo);
+
+  // Highlight the day being read on the route map: its legs and places light up.
+  const map = document.querySelector<HTMLElement>('#route-map');
+  const days = Array.from(document.querySelectorAll<HTMLElement>('[data-day-item]'));
+  const section = document.querySelector<HTMLElement>('#day-plan');
+
+  if (map && section && days.length && 'IntersectionObserver' in window) {
+    const legs = Array.from(map.querySelectorAll<SVGElement>('[data-day]'));
+    const stops = Array.from(map.querySelectorAll<HTMLElement>('.rmap-stop'));
+    let current = '';
+
+    const setDay = (n: string) => {
+      if (n === current) return;
+      current = n;
+      map.classList.toggle('has-active', n !== '');
+      legs.forEach((l) => l.classList.toggle('is-on', l.dataset.day === n));
+      stops.forEach((s) => s.classList.toggle('is-on', n !== '' && (s.dataset.days ?? '').split(' ').includes(n)));
+      days.forEach((d) => d.classList.toggle('is-active', d.dataset.dayItem === n));
+    };
+
+    // The day crossing the middle of the screen is the active one
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setDay((e.target as HTMLElement).dataset.dayItem ?? '');
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    days.forEach((d) => {
+      io.observe(d);
+      d.addEventListener('pointerenter', () => setDay(d.dataset.dayItem ?? ''));
+    });
+
+    new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) setDay('');
+    }).observe(section);
+  }
+</script>

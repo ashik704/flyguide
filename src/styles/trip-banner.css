@@ -1,0 +1,92 @@
+/* Itinerary banners (plan pages: ItineraryDetail.astro; place pages: ItineraryGroupPage.astro).
+   A tilted photo card on the right; on large screens a clip of the place loops behind the whole banner
+   (src/scripts/trip-video.ts). The clip is hidden until it is playing; then it fades in, with a tint that
+   keeps the text readable on the left and lets the place show on the right, and the photo card fades away. */
+
+.trip-photo {
+  margin: 0;
+  justify-self: center;
+  width: min(100%, 520px);
+  transition:
+    opacity 0.8s ease,
+    visibility 0s;
+}
+
+.trip-video {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.trip-video video,
+.trip-video::after {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.trip-video video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.trip-video::after {
+  content: '';
+  background:
+    linear-gradient(
+      90deg,
+      rgb(var(--deep-rgb) / 0.9) 0%,
+      rgb(var(--deep-rgb) / 0.74) 36%,
+      rgb(var(--deep-rgb) / 0.22) 66%,
+      rgb(var(--deep-rgb) / 0.08) 100%
+    ),
+    linear-gradient(180deg, rgb(var(--deep-rgb) / 0.6) 0, transparent calc(var(--header-h) + 72px)),
+    linear-gradient(0deg, rgb(var(--deep-rgb) / 0.5) 0, transparent 28%);
+}
+
+.page-hero.is-video .trip-video video,
+.page-hero.is-video .trip-video::after {
+  opacity: 1;
+}
+
+.page-hero.is-video .trip-photo {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.8s ease,
+    visibility 0s 0.8s;
+}
+
+.trip-photo-frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-l);
+  overflow: hidden;
+  background: var(--night-2);
+  box-shadow: 0 50px 80px -40px rgb(0 0 0 / 0.75);
+  transform: rotate(-1.5deg);
+}
+
+.trip-photo-frame picture,
+.trip-photo-frame img {
+  width: 100%;
+  height: 100%;
+}
+
+.trip-photo-frame img {
+  object-fit: cover;
+}
+
+.trip-photo-region {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--region-color);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 650;
+}

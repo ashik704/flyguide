@@ -7,19 +7,21 @@
 // The world keeps a 16:7 shape, so the drawing (viewBox 1600 x 700) and the HTML place markers
 // line up at every screen size. Motion stops when the section is off screen, and with
 // reduced motion it becomes a still panorama you can swipe sideways.
-import { itineraries, itineraryUrl } from '../data/itineraries';
+import { listingLength, listings, listingUrl } from '../data/itineraries';
 
+// the link for an itinerary, or for a place with several plans (kerala, lakshadweep, thailand)
+const all = listings();
 const trip = (slug: string) => {
-  const it = itineraries.find((x) => x.slug === slug);
-  if (!it) throw new Error(`SeaToSnow: no itinerary "${slug}"`);
-  return it;
+  const l = all.find((x) => (x.kind === 'group' ? x.group.slug : x.it.slug) === slug);
+  if (!l) throw new Error(`SeaToSnow: no itinerary or place "${slug}"`);
+  return { href: listingUrl(l), days: l.kind === 'group' ? listingLength(l) : `${l.it.days} days` };
 };
 // x and y are positions in the 1600 x 700 drawing
-const spots = [
-  { layer: 'water', x: 238, y: 486, label: 'Lakshadweep', note: 'Islands and lagoons', it: trip('lakshadweep') },
-  { layer: 'water', x: 600, y: 520, label: 'Kerala', note: 'Backwaters and tea hills', it: trip('explore-kerala') },
-  { layer: 'far', x: 1232, y: 262, label: 'Kashmir', note: 'Meadows and snow', it: trip('kashmir'), side: 'w' },
-  { layer: 'far', x: 1398, y: 312, label: 'Swiss Alps', note: 'Europe tour', it: trip('europe'), side: 'w' },
+const spots: { layer: string; x: number; y: number; label: string; note: string; href: string; days: string; side?: string }[] = [
+  { layer: 'water', x: 238, y: 486, label: 'Lakshadweep', note: 'Islands and lagoons', ...trip('lakshadweep') },
+  { layer: 'water', x: 600, y: 520, label: 'Kerala', note: 'Backwaters and tea hills', ...trip('kerala') },
+  { layer: 'far', x: 1232, y: 262, label: 'Kashmir', note: 'Meadows and snow', ...trip('kashmir'), side: 'w' },
+  { layer: 'far', x: 1398, y: 312, label: 'Swiss Alps', note: 'Europe tour', ...trip('europe'), side: 'w' },
 ];
 const pos = (s: { x: number; y: number }) => `left:${((s.x / 1600) * 100).toFixed(2)}%;top:${((s.y / 700) * 100).toFixed(2)}%`;
 const spotsIn = (layer: string) => spots.map((s, i) => ({ ...s, i })).filter((s) => s.layer === layer);
@@ -68,12 +70,12 @@ const glints = Array.from({ length: 13 }, (_, i) => ({ y: 530 + i * 9, w: 96 - i
         </svg>
         {
           spotsIn('far').map((s) => (
-            <a class="scape-spot" href={itineraryUrl(s.it)} style={`${pos(s)};--i:${s.i}`} data-side={s.side ?? 'e'}>
+            <a class="scape-spot" href={s.href} style={`${pos(s)};--i:${s.i}`} data-side={s.side ?? 'e'}>
               <i aria-hidden="true" />
               <span>
                 <strong>{s.label}</strong>
                 <small>
-                  {s.note}, {s.it.days} days
+                  {s.note}, {s.days}
                 </small>
               </span>
             </a>
@@ -191,12 +193,12 @@ const glints = Array.from({ length: 13 }, (_, i) => ({ y: 530 + i * 9, w: 96 - i
         </svg>
         {
           spotsIn('water').map((s) => (
-            <a class="scape-spot" href={itineraryUrl(s.it)} style={`${pos(s)};--i:${s.i}`} data-side={s.side ?? 'e'}>
+            <a class="scape-spot" href={s.href} style={`${pos(s)};--i:${s.i}`} data-side={s.side ?? 'e'}>
               <i aria-hidden="true" />
               <span>
                 <strong>{s.label}</strong>
                 <small>
-                  {s.note}, {s.it.days} days
+                  {s.note}, {s.days}
                 </small>
               </span>
             </a>

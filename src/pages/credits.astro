@@ -4,10 +4,22 @@
 // while the licences' credit rules are still met. Keep this list in step with the data files.
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
-import { itineraries, itineraryUrl } from '../data/itineraries';
+import { cardVideoCredits, itineraries, itineraryUrl } from '../data/itineraries';
 
 const breadcrumbs = [{ name: 'Credits', path: '/credits/' }];
-const withVideo = itineraries.filter((it) => it.video);
+
+// Each photo and clip once, even when several plans of a place share it
+const photos = [...new Map(itineraries.map((it) => [it.credit.source, it])).values()];
+const videoUses = new Map<string, { names: string[]; url: string; author?: string }>();
+for (const it of itineraries) {
+  for (const v of [it.video, it.cardVideo ? cardVideoCredits[it.cardVideo] : undefined]) {
+    if (!v) continue;
+    const use = videoUses.get(v.source) ?? { names: [], url: itineraryUrl(it), author: v.author };
+    if (!use.names.includes(it.name)) use.names.push(it.name);
+    videoUses.set(v.source, use);
+  }
+}
+const withVideo = [...videoUses.entries()].map(([source, u]) => ({ source, ...u }));
 
 // The real 3D models in the itineraries tour (src/assets/models/landmarks.glb; originals in models-source/)
 const BY_4 = { license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' };
@@ -89,10 +101,10 @@ const tourModels = [
         <p>From Wikimedia Commons, used under the licence shown. They may be cropped and resized for the page.</p>
         <ul class="credit-list">
           {
-            itineraries.map((it) => (
+            photos.map((it) => (
               <li>
                 <a class="credit-trip" href={itineraryUrl(it)}>
-                  {it.name}
+                  {it.group ? it.short ?? it.name : it.name}
                 </a>
                 <span>
                   <a href={it.credit.source} target="_blank" rel="noopener">
@@ -121,16 +133,16 @@ const tourModels = [
               . Shortened and compressed for the page.
             </p>
             <ul class="credit-list">
-              {withVideo.map((it) => (
+              {withVideo.map((v) => (
                 <li>
-                  <a class="credit-trip" href={itineraryUrl(it)}>
-                    {it.name}
+                  <a class="credit-trip" href={v.url}>
+                    {v.names.join(', ')}
                   </a>
                   <span>
-                    <a href={it.video!.source} target="_blank" rel="noopener">
+                    <a href={v.source} target="_blank" rel="noopener">
                       Video
                     </a>
-                    {it.video!.author ? ` by ${it.video!.author}` : ' on Pixabay'}
+                    {v.author ? ` by ${v.author}` : ' on Pixabay'}
                   </span>
                 </li>
               ))}
