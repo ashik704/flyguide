@@ -1,10 +1,14 @@
 // Home page welcome (src/components/WelcomeIntro.astro): after a moment the picture cracks like a
-// mirror from one point and the pieces fall away, showing the home page that loaded underneath.
+// mirror from one point, the pieces shift, then turn and fall away in 3D, showing the home page
+// that loaded underneath.
 // - The welcome is copied once onto a canvas (background, photos, words), then cut into glass
-//   pieces drawn on one canvas: light on memory and smooth on phones.
+//   pieces drawn on one canvas: no extra downloads, light on memory and smooth on phones.
+// - The scene tilts a little with the mouse (laptops and desktops); before breaking by itself it
+//   settles flat, so the glass starts from exactly what was on screen.
 // - A click breaks it where you click; a key, wheel or swipe breaks it at once.
 // - While it is up, the page under it doesn't scroll, and its "first interaction" loaders
 //   (3D plane, videos) wait until it is gone.
+import { DISC, paintBackground } from './welcome-look';
 
 const SEEN = 'fg-intro';
 
@@ -18,6 +22,16 @@ interface Shard {
   vx: number;
   vy: number;
   vr: number;
+  /** spin around the horizontal and vertical axes (rad/s): the piece turns in depth */
+  sx: number;
+  sy: number;
+  /** towards the viewer (>0) or away, as growth per second */
+  vz: number;
+  /** cracked-mirror look: each piece sits slightly off */
+  jx: number;
+  jy: number;
+  jr: number;
+  tint: number;
 }
 
 export function initWelcome(root: HTMLElement) {
@@ -36,6 +50,7 @@ export function initWelcome(root: HTMLElement) {
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const small = window.innerWidth <= 960;
+  const pane = root.querySelector<HTMLElement>('[data-welcome-pane]');
   const skip = root.querySelector<HTMLButtonElement>('[data-welcome-skip]');
   skip?.focus({ preventScroll: true });
 
@@ -66,14 +81,32 @@ export function initWelcome(root: HTMLElement) {
     else breakGlass(e.clientX, e.clientY);
   });
 
-  // Start the clock once the photos are ready (or after 1.5 s at most)
+  // Tilt towards the mouse (fine pointers only)
+  if (!reduce && pane && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    root.addEventListener('pointermove', (e) => {
+      if (started) return;
+      const nx = e.clientX / window.innerWidth - 0.5;
+      const ny = e.clientY / window.innerHeight - 0.5;
+      pane.style.setProperty('--ty', `${(nx * 10).toFixed(2)}deg`);
+      pane.style.setProperty('--tx', `${(-ny * 8).toFixed(2)}deg`);
+    });
+  }
+
+  // Start the clock once the photos are ready (or after 1.5 s at most); settle flat, then break
   const imgs = [...root.querySelectorAll('img')];
   const ready = Promise.race([
     Promise.all(imgs.map((img) => img.decode().catch(() => {}))),
     new Promise((r) => setTimeout(r, 1500)),
   ]);
   ready.then(() => {
-    timer = window.setTimeout(() => breakGlass(), small ? 1700 : 2100);
+    timer = window.setTimeout(
+      () => {
+        if (started) return;
+        root.classList.add('is-settling');
+        timer = window.setTimeout(() => breakGlass(), 320);
+      },
+      small ? 1500 : 1850,
+    );
   });
 
   function finish() {
@@ -96,6 +129,8 @@ export function initWelcome(root: HTMLElement) {
     clearTimeout(timer);
     if (reduce) return fadeOut();
 
+    // Flat, so what is copied is exactly what is on screen
+    root.classList.add('is-flat');
     const W = window.innerWidth;
     const H = window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.25 : 1.5);
@@ -110,28 +145,50 @@ export function initWelcome(root: HTMLElement) {
     if (x === undefined || y === undefined) {
       const people = root.querySelector('.welcome-people')?.getBoundingClientRect();
       x = W / 2;
-      y = people ? people.top + people.height * 0.32 : H / 2;
+      y = people ? people.top + people.height * 0.38 : H / 2;
     }
-    const shards = makeShards(x, y, W, H, small);
+    const bx0 = x;
+    const by0 = y;
+    const shards = makeShards(bx0, by0, W, H, small);
 
     root.append(canvas);
     root.classList.add('is-breaking');
 
-    const CRACK = 220; // cracks spread
-    const HOLD = 110; // a beat with the mirror cracked
+    const CRACK = 200; // cracks run out from the break point
+    const SHIFT = 160; // the broken mirror: pieces sit slightly off, catching the light differently
     const g = H * 3.2; // gravity, px/s²
-    const maxR = Math.hypot(Math.max(x, W - x), Math.max(y, H - y));
+    const maxR = Math.hypot(Math.max(bx0, W - bx0), Math.max(by0, H - by0));
     const t0 = performance.now();
+
+    const path = (s: Shard) => {
+      ctx.beginPath();
+      ctx.moveTo(s.pts[0][0], s.pts[0][1]);
+      for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i][0], s.pts[i][1]);
+      ctx.closePath();
+    };
+    const piece = (s: Shard) => {
+      const [bx, by, bw, bh] = s.box;
+      ctx.drawImage(snap, bx * dpr, by * dpr, bw * dpr, bh * dpr, bx, by, bw, bh);
+    };
+    const flash = (t: number) => {
+      const k = 1 - Math.min(1, t / (CRACK + SHIFT));
+      if (k <= 0) return;
+      const glow = ctx.createRadialGradient(bx0, by0, 0, bx0, by0, 110);
+      glow.addColorStop(0, `rgba(255,255,255,${0.75 * k})`);
+      glow.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(bx0 - 110, by0 - 110, 220, 220);
+    };
 
     const draw = (now: number) => {
       const t = now - t0;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
 
-      if (t < CRACK + HOLD) {
+      if (t < CRACK) {
         // Whole mirror, with cracks running out from the break point
         ctx.drawImage(snap, 0, 0, W, H);
-        const reach = Math.min(1, t / CRACK) * maxR;
+        const reach = (t / CRACK) * maxR;
         ctx.lineWidth = 1.2;
         ctx.strokeStyle = 'rgba(255,255,255,0.6)';
         ctx.beginPath();
@@ -139,53 +196,75 @@ export function initWelcome(root: HTMLElement) {
           for (let i = 0; i < s.pts.length; i++) {
             const a = s.pts[i];
             const b = s.pts[(i + 1) % s.pts.length];
-            if (Math.hypot((a[0] + b[0]) / 2 - x!, (a[1] + b[1]) / 2 - y!) > reach) continue;
+            if (Math.hypot((a[0] + b[0]) / 2 - bx0, (a[1] + b[1]) / 2 - by0) > reach) continue;
             ctx.moveTo(a[0], a[1]);
             ctx.lineTo(b[0], b[1]);
           }
         }
         ctx.stroke();
-        // flash at the break point
-        const flash = 1 - Math.min(1, t / (CRACK + HOLD));
-        const glow = ctx.createRadialGradient(x!, y!, 0, x!, y!, 90);
-        glow.addColorStop(0, `rgba(255,255,255,${0.7 * flash})`);
-        glow.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = glow;
-        ctx.fillRect(x! - 90, y! - 90, 180, 180);
+        flash(t);
         requestAnimationFrame(draw);
         return;
       }
 
-      // The pieces fall away, nearest to the break point first
-      const tf = t - CRACK - HOLD;
+      if (t < CRACK + SHIFT) {
+        // Broken mirror: every piece a little off, some lighter, some darker
+        const k = Math.min(1, (t - CRACK) / 80);
+        for (const s of shards) {
+          ctx.save();
+          ctx.translate(s.cx + s.jx * k, s.cy + s.jy * k);
+          ctx.rotate(s.jr * k);
+          ctx.translate(-s.cx, -s.cy);
+          path(s);
+          ctx.save();
+          ctx.clip();
+          piece(s);
+          ctx.fillStyle = s.tint > 0 ? `rgba(255,255,255,${s.tint * k})` : `rgba(8,6,30,${-s.tint * k})`;
+          ctx.fill();
+          ctx.restore();
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+          ctx.stroke();
+          ctx.restore();
+        }
+        flash(t);
+        requestAnimationFrame(draw);
+        return;
+      }
+
+      // The pieces turn and fall away, nearest to the break point first
+      const tf = t - CRACK - SHIFT;
       let alive = false;
       for (const s of shards) {
         const ts = Math.max(0, tf - s.delay) / 1000;
-        const ox = s.vx * ts;
-        const oy = s.vy * ts + 0.5 * g * ts * ts;
+        const ox = s.jx + s.vx * ts;
+        const oy = s.jy + s.vy * ts + 0.5 * g * ts * ts;
         const alpha = 1 - Math.min(1, Math.max(0, (ts - 0.45) / 0.3));
-        if (alpha <= 0 || s.box[1] + oy > H + 40) continue;
+        if (alpha <= 0 || s.box[1] + oy > H + 60) continue;
         alive = true;
-        const rot = s.vr * ts;
+        const grow = Math.max(0.2, 1 + s.vz * ts);
+        const fx = Math.cos(s.sy * ts); // turning about the vertical axis narrows the piece
+        const fy = Math.cos(s.sx * ts); // and about the horizontal axis flattens it
+        const facing = fx * fy;
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.translate(s.cx + ox, s.cy + oy);
-        ctx.rotate(rot);
+        ctx.rotate(s.jr + s.vr * ts);
+        ctx.scale(fx * grow, fy * grow);
         ctx.translate(-s.cx, -s.cy);
-        ctx.beginPath();
-        ctx.moveTo(s.pts[0][0], s.pts[0][1]);
-        for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i][0], s.pts[i][1]);
-        ctx.closePath();
+        path(s);
         ctx.save();
         ctx.clip();
-        const [bx, by, bw, bh] = s.box;
-        ctx.drawImage(snap, bx * dpr, by * dpr, bw * dpr, bh * dpr, bx, by, bw, bh);
-        // glass catching the light as it turns
-        ctx.fillStyle = `rgba(255,255,255,${(0.05 + 0.12 * Math.abs(Math.sin(rot * 2))).toFixed(3)})`;
+        piece(s);
+        // light on the glass as it turns; the back of a piece is darker
+        ctx.fillStyle =
+          facing >= 0
+            ? `rgba(255,255,255,${(0.04 + 0.22 * (1 - facing) + Math.max(0, s.tint)).toFixed(3)})`
+            : `rgba(8,6,30,${(0.25 + 0.35 * -facing).toFixed(3)})`;
         ctx.fill();
         ctx.restore();
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = 1 / Math.max(0.3, Math.abs(grow));
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
         ctx.stroke();
         ctx.restore();
       }
@@ -228,6 +307,7 @@ function makeShards(x: number, y: number, W: number, H: number, small: boolean):
     const k = Math.min(1, d / maxD);
     const dir = Math.atan2(cy - y, cx - x);
     const speed = (1 - k) * 260 + 40;
+    const near = 1 - k;
     shards.push({
       pts,
       cx,
@@ -236,7 +316,14 @@ function makeShards(x: number, y: number, W: number, H: number, small: boolean):
       delay: k * 230 + rnd(0, 60),
       vx: Math.cos(dir) * speed * rnd(0.6, 1.2),
       vy: Math.sin(dir) * speed * 0.6 - rnd(0, 140),
-      vr: rnd(-3.2, 3.2) * (1.2 - k * 0.6),
+      vr: rnd(-2.4, 2.4) * (1.2 - k * 0.6),
+      sx: rnd(-5, 5) * (0.5 + near),
+      sy: rnd(-5, 5) * (0.5 + near),
+      vz: near > 0.5 ? rnd(0.3, 1.1) : rnd(-0.35, 0.25),
+      jx: Math.cos(dir) * rnd(0.5, 2.5) * near,
+      jy: Math.sin(dir) * rnd(0.5, 2.5) * near,
+      jr: rnd(-0.012, 0.012),
+      tint: rnd(-0.1, 0.12),
     });
   };
   for (let i = 0; i < spokes; i++) {
@@ -262,70 +349,84 @@ function snapshot(root: HTMLElement, W: number, H: number, dpr: number) {
   const ctx = c.getContext('2d');
   if (!ctx) return null;
   ctx.scale(dpr, dpr);
-  drawBackground(ctx, W, H);
+  paintBackground(ctx, W, H);
   for (const el of root.querySelectorAll<HTMLElement>('[data-snap-photo]')) drawPhoto(ctx, el);
-  for (const el of root.querySelectorAll<HTMLElement>('[data-snap-text]')) drawText(ctx, el);
+  for (const el of root.querySelectorAll<HTMLElement>('[data-snap-text]')) drawText(ctx, el, dpr);
   return c;
 }
 
-/** Same two gradients as .welcome in WelcomeIntro.astro */
-function drawBackground(ctx: CanvasRenderingContext2D, W: number, H: number) {
-  const a = (160 * Math.PI) / 180;
-  const dx = Math.sin(a);
-  const dy = -Math.cos(a);
-  const half = (Math.abs(W * dx) + Math.abs(H * dy)) / 2;
-  const lin = ctx.createLinearGradient(W / 2 - dx * half, H / 2 - dy * half, W / 2 + dx * half, H / 2 + dy * half);
-  lin.addColorStop(0, '#1c1a52');
-  lin.addColorStop(0.55, '#2b2580');
-  lin.addColorStop(1, '#3b2a8a');
-  ctx.fillStyle = lin;
-  ctx.fillRect(0, 0, W, H);
-  const r = 0.6 * Math.max(W, H);
-  const rad = ctx.createRadialGradient(W / 2, H * 0.38, 0, W / 2, H * 0.38, r);
-  rad.addColorStop(0, 'rgba(88,96,230,0.45)');
-  rad.addColorStop(1, 'rgba(88,96,230,0)');
-  ctx.fillStyle = rad;
-  ctx.fillRect(0, 0, W, H);
-}
-
-/** A round photo frame: gradient disc, orange ring, and the photo as object-fit: cover, 50% 15% */
+/** A founder in the round frame: glow, floor shadow, lit disc, ring, then the photo standing out of it */
 function drawPhoto(ctx: CanvasRenderingContext2D, el: HTMLElement) {
   const r = el.getBoundingClientRect();
-  const img = el.querySelector('img');
-  const cx = r.left + r.width / 2;
-  const cy = r.top + r.height / 2;
-  const rad = r.width / 2;
-  const fill = ctx.createLinearGradient(0, r.top, 0, r.bottom);
-  fill.addColorStop(0, '#5a61d8');
-  fill.addColorStop(1, '#33307f');
+  const d = r.width;
+  const cx = r.left + d / 2;
+  const cy = r.top + d / 2;
+  const stops = (g: CanvasGradient, s: [number, string][]) => s.forEach(([p, c]) => g.addColorStop(p, c));
+
+  // glow behind
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, DISC.glow.r * d);
+  stops(glow, DISC.glow.stops);
+  ctx.fillStyle = glow;
+  ctx.fillRect(cx - DISC.glow.r * d, cy - DISC.glow.r * d, 2 * DISC.glow.r * d, 2 * DISC.glow.r * d);
+
+  // shadow on the floor
   ctx.save();
+  ctx.translate(cx, r.top + DISC.floor.y * d);
+  ctx.scale((DISC.floor.w * d) / 2, (DISC.floor.h * d) / 2);
+  const floor = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  stops(floor, DISC.floor.stops);
+  ctx.fillStyle = floor;
+  ctx.fillRect(-1, -1, 2, 2);
+  ctx.restore();
+
+  // the disc, lit from the top left (farthest-corner radius, as in the CSS)
+  const lx = r.left + DISC.fill.x * d;
+  const ly = r.top + DISC.fill.y * d;
+  const far = Math.hypot(Math.max(DISC.fill.x, 1 - DISC.fill.x), Math.max(DISC.fill.y, 1 - DISC.fill.y)) * d;
+  const fill = ctx.createRadialGradient(lx, ly, 0, lx, ly, far);
+  stops(fill, DISC.fill.stops);
   ctx.beginPath();
-  ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+  ctx.arc(cx, cy, d / 2, 0, Math.PI * 2);
   ctx.fillStyle = fill;
   ctx.fill();
-  if (img && img.naturalWidth) {
-    ctx.clip();
-    const s = Math.max(r.width / img.naturalWidth, r.height / img.naturalHeight);
-    const w = img.naturalWidth * s;
-    const h = img.naturalHeight * s;
-    ctx.drawImage(img, r.left + (r.width - w) * 0.5, r.top + (r.height - h) * 0.15, w, h);
-  }
-  ctx.restore();
+
+  // the ring
   ctx.beginPath();
-  ctx.arc(cx, cy, rad + 1.5, 0, Math.PI * 2);
-  ctx.lineWidth = 3;
+  ctx.arc(cx, cy, d / 2 + DISC.ring / 2, 0, Math.PI * 2);
+  ctx.lineWidth = DISC.ring;
   ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--orange-on-night').trim() || '#ff9a62';
   ctx.stroke();
+
+  // the photo: the circle, plus everything above its middle (the head stands out of the frame)
+  const img = el.querySelector('img');
+  if (!img || !img.naturalWidth) return;
+  const ir = img.getBoundingClientRect();
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, d / 2, 0, Math.PI * 2);
+  ctx.rect(ir.left, ir.top, ir.width, cy - ir.top);
+  ctx.clip();
+  if ('filter' in ctx) ctx.filter = DISC.photoFilter;
+  ctx.drawImage(img, ir.left, ir.top, ir.width, ir.height);
+  ctx.restore();
 }
 
-/** Words, each drawn exactly where the page put it (so line breaks match) */
-function drawText(ctx: CanvasRenderingContext2D, el: HTMLElement) {
+/** Words, each drawn exactly where the page put it (so line breaks match), with the text shadow */
+function drawText(ctx: CanvasRenderingContext2D, el: HTMLElement, dpr: number) {
   const cs = getComputedStyle(el);
   ctx.save();
   ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   ctx.fillStyle = cs.color;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
+  const sh = cs.textShadow.match(/(rgba?\([^)]*\))\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+([\d.]+)px/);
+  if (sh) {
+    // shadows ignore the canvas scale, so they are given in device pixels
+    ctx.shadowColor = sh[1];
+    ctx.shadowOffsetX = +sh[2] * dpr;
+    ctx.shadowOffsetY = +sh[3] * dpr;
+    ctx.shadowBlur = +sh[4] * dpr;
+  }
   const range = document.createRange();
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
