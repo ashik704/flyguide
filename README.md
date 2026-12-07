@@ -69,13 +69,13 @@ The itinerary photos are from Wikimedia Commons, used under their licences. Thei
 
 ### Moving banner videos
 
-On laptops and desktops (wider than 960px), eight itinerary banners play a short silent clip of the place behind the title. The text side is tinted dark so it stays readable, and the photo card fades away while the clip plays.
+On laptops and desktops (wider than 960px), every itinerary banner except Lakshadweep plays a short silent clip of the place behind the title. The text side is tinted dark so it stays readable, and the photo card fades away while the clip plays.
 
-- **Files:** `public/videos/itineraries/<slug>.mp4`. Each is 9 to 12 seconds, 1600px wide (Varanasi 1280px), H.264 with no sound, and 0.8 to 2.6 MB. The last second fades into the first, so the loop has no visible jump.
+- **Files:** `public/videos/itineraries/<slug>.mp4`. Each is 8 to 12 seconds, 1600px wide (Varanasi 1280px), H.264 with no sound, and 0.8 to 2.6 MB. A plan can reuse another file with `file`. The last second fades into the first, so the loop has no visible jump.
 - **Turning one on:** add `video: { author, source }` to the itinerary in `src/data/itineraries.ts` and put the file in that folder with the slug as its name. The banner and the Credits page pick it up. Remove the line to go back to the photo.
 - **When it loads** (`src/scripts/trip-video.ts`): only after the visitor first moves the mouse, scrolls or presses a key, so it never slows the first paint or the speed scores. It plays only while the banner is on screen and the tab is visible.
 - **No video** on phones and small tablets, with reduce motion, or with data saver: they keep the photo and download nothing.
-- **Source:** all clips are from Pixabay, free for business use with no credit required. They are still listed on the Credits page. When choosing a clip, use daytime shots only for the Eiffel Tower (its night lighting is protected), and avoid close-up faces, flags and big brand logos.
+- **Source:** clips are from Pixabay or Pexels, both free for business use with no credit required. They are still listed on the Credits page. When choosing a clip, use daytime shots only for the Eiffel Tower (its night lighting is protected), and avoid close-up faces, flags and big brand logos.
 
 | Itinerary | Clip | Creator |
 | --- | --- | --- |
@@ -84,11 +84,16 @@ On laptops and desktops (wider than 960px), eight itinerary banners play a short
 | Dubai | Burj Khalifa skyline, time-lapse | conghuynh8 |
 | Europe | Eiffel Tower and the Seine, daytime | Yago_Trillo |
 | Varanasi, Prayagraj and Ayodhya | Varanasi ghats from the Ganga | not shown on Pixabay |
-| Thailand | Bangkok temple roofs and skyline | Seaderen |
+| Thailand (both plans) | Bangkok temple roofs and skyline | Seaderen |
 | Malaysia | Petronas Towers, aerial | fifthplanett |
 | Vietnam | Golden Bridge, Ba Na Hills | TuânPhạm |
+| Goa | Beach from a drone (Pexels) | kartik naik |
+| Hyderabad | Charminar, aerial (Pexels) | Santhosh Peddi |
+| Bangalore | City from a drone | ANBALAGAN |
+| Munnar group trip | Munnar tea gardens in mist, aerial (Pexels) | RAHULKUMAR R |
+| Kochi day trip | Fishing nets on the Kochi waterfront (Pexels) | The-Anh Pham |
 
-Goa, Hyderabad, Bangalore, Lakshadweep and the Kochi day trip have no clip. Pixabay had nothing suitable that really shows those places: only portrait (phone-shaped) clips, busy street footage, or nothing at all. They keep the photo.
+Lakshadweep has no clip: Pixabay, Pexels, Mixkit, Coverr and Wikimedia Commons had no footage that is really Lakshadweep (only Maldives and other islands), so both plans keep the photo. A video from Fly Guide's own trips would fill the gap.
 
 ## Itineraries page: "Where our trips go" (3D tour)
 

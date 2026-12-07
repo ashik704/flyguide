@@ -58,9 +58,9 @@ export interface PhotoCredit {
  * File: public/videos/itineraries/<slug>.mp4 (H.264, no sound). Credit is listed on /credits/.
  */
 export interface ItineraryVideo {
-  /** Pixabay user who made the clip (leave out if the page doesn't show one) */
+  /** Pixabay or Pexels user who made the clip (leave out if the page doesn't show one) */
   author?: string;
-  /** The clip's Pixabay page */
+  /** The clip's page on Pixabay or Pexels */
   source: string;
   /** File name in public/videos/itineraries/ without .mp4, if not the itinerary's slug */
   file?: string;
@@ -454,6 +454,7 @@ export const itineraries: Itinerary[] = [
     photo: goaPhoto,
     photoAlt: 'The walls of Fort Aguada above the sea at Sinquerim, Goa, at sunset',
     credit: { author: 'iMahesh', ...BY_SA_4, source: 'https://commons.wikimedia.org/wiki/File:Lower_Aguada_Fort_from_Sinquerim_view_point_during_sunset.jpg' },
+    video: { author: 'kartik naik', source: 'https://www.pexels.com/video/drone-view-of-a-beach-resort-in-goa-india-15455610/' },
     hub: 'aguada',
     hubLabel: 'w',
     destinations: ['goa'],
@@ -568,6 +569,7 @@ export const itineraries: Itinerary[] = [
     photoAlt: 'The Charminar in Hyderabad, with its four minarets against a clear sky',
     photoPosition: '50% 40%',
     credit: { author: 'Joydeep', ...BY_SA_3, source: 'https://commons.wikimedia.org/wiki/File:Charminar_Hyderabad_111.jpg' },
+    video: { author: 'Santhosh Peddi', source: 'https://www.pexels.com/video/stunning-aerial-view-of-charminar-hyderabad-29719766/' },
     hub: 'charminar',
     hubLabel: 'e',
   },
@@ -612,6 +614,7 @@ export const itineraries: Itinerary[] = [
     photo: bangalorePhoto,
     photoAlt: 'Vidhana Soudha in Bangalore, lit up at night',
     credit: { author: 'DeepanjanGhosh', ...BY_SA_4, source: 'https://commons.wikimedia.org/wiki/File:Vidhana_Soudha_LE.jpg' },
+    video: { author: 'ANBALAGAN', source: 'https://pixabay.com/videos/city-bengaluru-india-topview-255464/' },
     hub: 'vidhana',
     hubLabel: 'e',
   },
@@ -990,6 +993,7 @@ export const itineraries: Itinerary[] = [
       ...BY_SA_3,
       source: 'https://commons.wikimedia.org/wiki/File:Templo_Wat_Arun,_Bangkok,_Tailandia,_2013-08-22,_DD_30.jpg',
     },
+    video: { author: 'Seaderen', source: 'https://pixabay.com/videos/bangkok-thailand-cityscape-skyline-381015/', file: 'thailand' },
     hub: 'bangkok',
     hubLabel: 's',
     destinations: ['thailand'],
@@ -1003,6 +1007,7 @@ export const itineraries: Itinerary[] = [
     seoTitle: 'Munnar Group Trip from Mannarkad: 2 Days with Food',
     group: 'kerala',
     planName: 'Munnar in 2 days from Mannarkad, food and DJ included',
+    cardVideo: 'munnar-tea',
     region: 'kerala',
     nights: 1,
     days: 2,
@@ -1041,6 +1046,7 @@ export const itineraries: Itinerary[] = [
     photo: keralaPhoto,
     photoAlt: 'Rolling green tea gardens in the hills of Munnar, Kerala',
     credit: { author: 'Joydeep Chakraborty', ...BY_SA_4, source: 'https://commons.wikimedia.org/wiki/File:Munnar_tea_garden_Nov-2026_1.jpg' },
+    video: { author: 'RAHULKUMAR R', source: 'https://www.pexels.com/video/aerial-view-of-verdant-tea-plantations-in-munnar-38253161/' },
     hub: 'munnar',
     destinations: ['munnar'],
   },
@@ -1081,6 +1087,7 @@ export const itineraries: Itinerary[] = [
       ...BY_SA_4,
       source: 'https://commons.wikimedia.org/wiki/File:Chinese_Fishing_Nets_-_3.jpg',
     },
+    video: { author: 'The-Anh Pham', source: 'https://www.pexels.com/video/serene-fishing-nets-at-kochi-waterfront-38791001/' },
     hub: 'fortkochi',
     hubLabel: 'w',
   },
@@ -1154,6 +1161,7 @@ export const itineraryGroups: ItineraryGroup[] = [
 export const cardVideoCredits: Record<string, ItineraryVideo> = {
   'bangkok-temple': { author: 'Napong', source: 'https://pixabay.com/videos/synagogue-temple-building-beauty-260376/' },
   'bangkok-skyline': { author: 'Seaderen', source: 'https://pixabay.com/videos/bangkok-thailand-cityscape-skyline-381015/' },
+  'munnar-tea': { author: 'RAHULKUMAR R', source: 'https://www.pexels.com/video/aerial-view-of-verdant-tea-plantations-in-munnar-38253161/' },
   'kerala-hills': { author: 'anijom', source: 'https://pixabay.com/videos/mountain-kerala-nature-landscape-304786/' },
 };
 

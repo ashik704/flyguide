@@ -19,7 +19,11 @@ for (const it of itineraries) {
     videoUses.set(v.source, use);
   }
 }
-const withVideo = [...videoUses.entries()].map(([source, u]) => ({ source, ...u }));
+const withVideo = [...videoUses.entries()].map(([source, u]) => ({
+  source,
+  site: new URL(source).hostname.includes('pexels') ? 'Pexels' : 'Pixabay',
+  ...u,
+}));
 
 // The real 3D models in the itineraries tour (src/assets/models/landmarks.glb; originals in models-source/)
 const BY_4 = { license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' };
@@ -126,9 +130,13 @@ const tourModels = [
           <div class="credit-block">
             <h2>Itinerary videos</h2>
             <p>
-              From Pixabay, free to use under the{' '}
+              From Pixabay and Pexels, free to use under the{' '}
               <a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener license">
                 Pixabay Content License
+              </a>{' '}
+              and the{' '}
+              <a href="https://www.pexels.com/license/" target="_blank" rel="noopener license">
+                Pexels License
               </a>
               . Shortened and compressed for the page.
             </p>
@@ -142,7 +150,7 @@ const tourModels = [
                     <a href={v.source} target="_blank" rel="noopener">
                       Video
                     </a>
-                    {v.author ? ` by ${v.author}` : ' on Pixabay'}
+                    {v.author ? ` by ${v.author} on ${v.site}` : ` on ${v.site}`}
                   </span>
                 </li>
               ))}
