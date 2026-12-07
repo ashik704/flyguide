@@ -211,7 +211,7 @@ const plans = itineraries.filter((it) => it.destinations?.includes(d.slug));
 
   <section class:list={['section', 'plan', media.length > 0 ? '' : 'section--cloud']} id="plan">
     <div class="container">
-      <TripEnquiry id="dest-plan" heading={`Plan your ${d.name} trip`} defaultTo={d.name} defaultTrip="holiday" />
+      <TripEnquiry id="dest-plan" holidayHeading={`Plan your ${d.name} trip`} defaultTo={d.name} defaultTrip="holiday" />
     </div>
   </section>
 

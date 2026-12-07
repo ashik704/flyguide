@@ -58,7 +58,7 @@ export async function onRequestPost({ request, env }: Ctx) {
   const name = clean(b.name, 80);
   if (!from || !to || !pretty(date)) return reply(false, 400);
 
-  const trip = clean(b.trip, 40) || 'Trip';
+  const trip = clean(b.trip, 80) || 'Trip';
   const phone = clean(b.phone, 24);
   const digits = phone.replace(/\D/g, '');
   const notes = clean(b.notes, 300);

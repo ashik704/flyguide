@@ -5,7 +5,10 @@ import { destinations } from '../data/destinations';
 
 interface Props {
   id?: string;
-  heading?: string;
+  /** Heading while "Flight ticket" is chosen */
+  flightHeading?: string;
+  /** Heading while "Holiday package" is chosen */
+  holidayHeading?: string;
   headingLevel?: 'h2' | 'h3';
   defaultTo?: string;
   defaultTrip?: 'flight' | 'holiday';
@@ -13,7 +16,8 @@ interface Props {
 
 const {
   id = 'plan',
-  heading = 'Plan your trip',
+  flightHeading = 'Get a fare for your flight',
+  holidayHeading = 'Plan your holiday',
   headingLevel = 'h2',
   defaultTo = '',
   defaultTrip = 'flight',
@@ -38,7 +42,10 @@ const holidayPlaces = destinations.map((d) => d.name);
 >
   <div class="pass-main">
     <div class="pass-top">
-      <Heading class="pass-title">{heading}</Heading>
+      <Heading class="pass-title">
+        <span data-for="flight">{flightHeading}</span>
+        <span data-for="holiday">{holidayHeading}</span>
+      </Heading>
       <fieldset class="trip-type">
         <legend class="visually-hidden">What do you need?</legend>
         <label>
@@ -64,15 +71,27 @@ const holidayPlaces = destinations.map((d) => d.name);
           <span>Round trip</span>
         </label>
       </fieldset>
+      <div class="holiday-opts" data-for="holiday">
+        <fieldset>
+          <legend>Where to?</legend>
+          <label><input type="radio" name={`${uid}-region`} value="Within India" checked data-region /> <span>Within India</span></label>
+          <label><input type="radio" name={`${uid}-region`} value="Abroad" data-region /> <span>Abroad</span></label>
+        </fieldset>
+        <fieldset>
+          <legend>Flight tickets too?</legend>
+          <label><input type="radio" name={`${uid}-flights`} value="Yes" checked data-flights /> <span>Yes</span></label>
+          <label><input type="radio" name={`${uid}-flights`} value="No" data-flights /> <span>No</span></label>
+        </fieldset>
+      </div>
       <div class="field field-from">
-        <label for={`${uid}-from`}>From</label>
+        <label for={`${uid}-from`}>From <span class="opt" data-for="holiday">(your city)</span></label>
         <input id={`${uid}-from`} value="Kochi (COK)" placeholder="City or airport" autocomplete="off" required data-from />
       </div>
       <button class="swap" type="button" aria-label="Swap from and to" data-swap>
         <Icon name="arrow" size={18} />
       </button>
       <div class="field field-to">
-        <label for={`${uid}-to`}>To</label>
+        <label for={`${uid}-to`}><span data-for="flight">To</span><span data-for="holiday">Destination</span></label>
         <input
           id={`${uid}-to`}
           data-places={`${uid}-places`}
@@ -84,15 +103,22 @@ const holidayPlaces = destinations.map((d) => d.name);
         />
       </div>
       <div class="field field-depart">
-        <label for={`${uid}-depart`}>Departure date</label>
+        <label for={`${uid}-depart`}><span data-for="flight">Departure date</span><span data-for="holiday">Start date</span></label>
         <input id={`${uid}-depart`} type="date" required data-depart />
       </div>
       <div class="field field-return">
-        <label for={`${uid}-return`}>Return date <span class="opt" data-return-opt>(optional)</span></label>
+        <label for={`${uid}-return`}
+          ><span data-for="flight">Return date</span><span data-for="holiday">End date</span>{' '}<span
+            class="opt"
+            data-return-opt>(optional)</span
+          ></label
+        >
         <input id={`${uid}-return`} type="date" data-return />
       </div>
       <div class="field field-small" data-pax-wrap>
-        <span class="field-label" id={`${uid}-pax-label`}>Passengers <span data-cabin-label>&amp; class</span></span>
+        <span class="field-label" id={`${uid}-pax-label`}
+          ><span data-for="flight">Passengers &amp; class</span><span data-for="holiday">Number of people</span></span
+        >
         <button
           class="pax-btn"
           type="button"
@@ -524,6 +550,54 @@ const holidayPlaces = destinations.map((d) => d.name);
 
   .pass.is-holiday .way {
     display: none;
+  }
+
+  /* words and questions that belong to one tab only */
+  .pass:not(.is-holiday) [data-for='holiday'],
+  .pass.is-holiday [data-for='flight'] {
+    display: none !important;
+  }
+
+  .holiday-opts {
+    grid-area: way;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 32px;
+  }
+
+  .holiday-opts fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .holiday-opts legend {
+    float: left;
+    margin-right: 4px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .holiday-opts label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .holiday-opts input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--navy);
   }
 
   .pass:not(.is-holiday) [data-return-opt] {
@@ -996,6 +1070,14 @@ const holidayPlaces = destinations.map((d) => d.name);
       form.classList.toggle('is-holiday', holiday);
       if (holiday && to.dataset.places) to.setAttribute('list', to.dataset.places);
       else to.removeAttribute('list');
+      to.placeholder = holiday ? 'Country, city or place' : 'City or airport';
+    };
+    // the holiday answers, e.g. "Holiday package, abroad, with flight tickets"
+    const tripText = () => {
+      if (!isHoliday()) return isRound() ? 'Flight ticket, round trip' : 'Flight ticket, one way';
+      const region = (form.querySelector('[data-region]:checked') as HTMLInputElement | null)?.value ?? '';
+      const flights = (form.querySelector('[data-flights]:checked') as HTMLInputElement | null)?.value === 'Yes';
+      return `Holiday package, ${region.toLowerCase()}, ${flights ? 'with flight tickets' : 'no flight tickets needed'}`;
     };
     form.querySelectorAll('[data-trip]').forEach((r) => r.addEventListener('change', setMode));
     setMode();
@@ -1066,20 +1148,20 @@ const holidayPlaces = destinations.map((d) => d.name);
     };
 
     const message = () => {
-      const trip = isHoliday() ? 'Holiday package' : isRound() ? 'Flight ticket, round trip' : 'Flight ticket, one way';
+      const holiday = isHoliday();
       const lines = [
-        `Hi Fly Guide, I would like a quote.`,
+        holiday ? `Hi Fly Guide, I would like a holiday plan and quote.` : `Hi Fly Guide, I would like a flight fare.`,
         ``,
-        `Trip: ${trip}`,
+        `Trip: ${tripText()}`,
         `From: ${from.value.trim()}`,
-        `To: ${to.value.trim()}`,
-        `Departure: ${pretty(depart.value)}`,
+        `${holiday ? 'Destination' : 'To'}: ${to.value.trim()}`,
+        `${holiday ? 'Start date' : 'Departure'}: ${pretty(depart.value)}`,
       ];
-      if (ret.value && (isHoliday() || isRound()))
-        lines.push(isHoliday() ? `Return: ${pretty(ret.value)}` : `Return: ${to.value.trim()} to ${from.value.trim()}, ${pretty(ret.value)}`);
-      else lines.push(`Return: ${isHoliday() ? 'Not decided' : 'One way'}`);
-      lines.push(`Passengers: ${peopleText()}`);
-      if (!isHoliday()) lines.push(`Class: ${cabin()}`);
+      if (holiday) lines.push(`End date: ${ret.value ? pretty(ret.value) : 'Not decided'}`);
+      else if (isRound() && ret.value) lines.push(`Return: ${to.value.trim()} to ${from.value.trim()}, ${pretty(ret.value)}`);
+      else lines.push('Return: One way');
+      lines.push(`${holiday ? 'People' : 'Passengers'}: ${peopleText()}`);
+      if (!holiday) lines.push(`Class: ${cabin()}`);
       if (name.value.trim()) lines.push(`Name: ${name.value.trim()}`);
       if (phone.value.trim()) lines.push(`WhatsApp: ${phone.value.trim()}`);
       if (notes.value.trim()) lines.push(`Notes: ${notes.value.trim()}`);
@@ -1089,7 +1171,7 @@ const holidayPlaces = destinations.map((d) => d.name);
     // Fly Guide also gets the enquiry by email, in case the visitor never presses Send in WhatsApp
     const alertFlyGuide = () =>
       sendLead({
-        trip: isHoliday() ? 'Holiday package' : isRound() ? 'Flight ticket, round trip' : 'Flight ticket, one way',
+        trip: tripText(),
         from: from.value.trim(),
         to: to.value.trim(),
         date: depart.value,
