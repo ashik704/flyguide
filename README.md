@@ -140,6 +140,17 @@ Where things are:
   - `Desktop/flyguide-backup-2026-11-28-b` has the plane in the hero only, with a light booking section.
   - The old globe (`src/components/Globe.astro`, `src/scripts/globe-scene.ts`) is still in the project, unused.
 
+## Home page welcome (the founders, then breaking glass)
+
+When someone first opens the home page, Ajmal and Siyad greet them with their photos and positions. After about two seconds the picture cracks like a mirror and the pieces fall away, showing the home page that loaded underneath.
+
+- **Files:** `src/components/WelcomeIntro.astro` (what it shows), `src/scripts/welcome-intro.ts` (the breaking glass), `src/data/team.ts` (photos). The positions come from `founders` in `src/config/site.ts`. The About page uses the same photos.
+- **Photos:** `src/assets/team/ajmal.png` and `siyad.png`, with the background removed and the eyes at the same place in a 640x800 frame, so both look alike on the blue. Replace them with the same framing.
+- **When it shows:** once per visit, on the home page only, and not when a link jumps to a section (`/#plan`). An inline script in the home page `<head>` decides before the first paint, so nothing flashes.
+- **Getting past it:** a click breaks the glass where you click; a key, the wheel or a swipe breaks it at once; Skip is in the corner. The page under it doesn't scroll, and its 3D plane and videos wait until it is gone.
+- **Reduce motion:** a short fade instead of the glass. If the script fails to load, the welcome hides itself after 6 seconds.
+- **Speed:** the page loads underneath at the same time. The photos are 10 to 23 KB each and the script is 6 KB. The glass is one canvas: the welcome is copied onto it once and cut into pieces.
+
 ## Destinations: the world skyline and banner landmarks
 
 - **On `/destinations/`:** a soft blue "world skyline" runs along the bottom of the screen, behind the content, and slides sideways as you scroll, like a trip around the world.
