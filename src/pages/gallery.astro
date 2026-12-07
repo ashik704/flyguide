@@ -234,6 +234,15 @@ const breadcrumbs = [{ name: 'Gallery', path: '/gallery/' }];
     background: rgba(255, 255, 255, 0.92);
     color: var(--night);
     padding-left: 4px;
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s ease;
+  }
+
+  /* while the silent preview plays, the play button shrinks back so the video shows */
+  .tile-btn:global(.is-previewing) .play {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.8);
   }
 
   .tile-caption {
@@ -380,6 +389,32 @@ const breadcrumbs = [{ name: 'Gallery', path: '/gallery/' }];
         { rootMargin: '200px' },
       );
       lazyVideos.forEach((v) => io.observe(v));
+    }
+
+    // Hovering a video tile (or tabbing to it) plays a silent preview; moving away pauses it.
+    // A click still opens the full video with sound in the lightbox.
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gallery.querySelectorAll<HTMLButtonElement>('[data-open][data-type="video"]').forEach((btn) => {
+        const v = btn.querySelector('video');
+        if (!v) return;
+        v.loop = true;
+        const start = () => {
+          if (!v.src && v.dataset.lazyVideo) v.src = v.dataset.lazyVideo;
+          v.muted = true;
+          v.play()
+            .then(() => btn.classList.add('is-previewing'))
+            .catch(() => {});
+        };
+        const stop = () => {
+          v.pause();
+          btn.classList.remove('is-previewing');
+        };
+        btn.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && start());
+        btn.addEventListener('pointerleave', stop);
+        btn.addEventListener('focus', start);
+        btn.addEventListener('blur', stop);
+        btn.addEventListener('click', stop);
+      });
     }
 
     // Lightbox
