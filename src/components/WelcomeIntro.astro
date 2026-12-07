@@ -1,0 +1,376 @@
+---
+// Home page welcome: the founders for a moment, then the picture cracks like a mirror and falls
+// away, showing the home page that loaded underneath (src/scripts/welcome-intro.ts).
+// - Shown once per visit, only when <html> has the "show-intro" class. An inline script in the
+//   home page <head> sets it before the first paint, so nothing flashes.
+// - 3D: the founders stand out of their round frames, the scene floats and tilts with the mouse,
+//   and the photos sit closer than the words. Colours: src/scripts/welcome-look.ts.
+// - A click, key, wheel or swipe breaks the glass at once; "Skip" too.
+// - Reduce motion: no movement, and a short fade instead of the breaking glass.
+// - If the script never runs, the CSS hides the welcome after 6 seconds by itself.
+import { Image } from 'astro:assets';
+import { business } from '../config/site';
+import { founderPhotos } from '../data/team';
+import { cssBackground, DISC } from '../scripts/welcome-look';
+
+const people = business.founders.filter((f) => founderPhotos[f.name]);
+const names = people.map((f) => f.name.split(' ')[0]).join(' and ');
+
+const list = (s: [number, string][]) => s.map(([p, c]) => `${c} ${p * 100}%`).join(', ');
+const look = [
+  `--welcome-bg: ${cssBackground()}`,
+  `--disc-fill: radial-gradient(circle farthest-corner at ${DISC.fill.x * 100}% ${DISC.fill.y * 100}%, ${list(DISC.fill.stops)})`,
+  `--disc-glow: radial-gradient(circle closest-side, ${list(DISC.glow.stops)})`,
+  `--disc-glow-inset: ${-(DISC.glow.r - 0.5) * 100}%`,
+  `--disc-floor: radial-gradient(closest-side, ${list(DISC.floor.stops)})`,
+  `--disc-floor-w: ${DISC.floor.w * 100}%`,
+  `--disc-floor-h: ${DISC.floor.h * 100}%`,
+  `--disc-floor-top: ${(DISC.floor.y - DISC.floor.h / 2) * 100}%`,
+  `--disc-ring: ${DISC.ring}px`,
+  `--photo-filter: ${DISC.photoFilter}`,
+].join('; ');
+---
+
+<div class="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" style={look} data-welcome>
+  <div class="welcome-stage">
+    <div class="welcome-pane" data-welcome-pane>
+      <p class="welcome-brand" data-snap-text>{business.name}</p>
+      <h2 id="welcome-title" data-snap-text>Hello, we're {names}</h2>
+      <ul class="welcome-people">
+        {
+          people.map((f, i) => (
+            <li style={`--i: ${i}; --side: ${i === 0 ? -1 : 1}`}>
+              <span class="welcome-photo" data-snap-photo>
+                <Image
+                  src={founderPhotos[f.name]}
+                  alt={f.name}
+                  widths={[240, 440]}
+                  sizes="220px"
+                  loading="eager"
+                  decoding="async"
+                />
+              </span>
+              <span class="welcome-name" data-snap-text>
+                {f.name}
+              </span>
+              <span class="welcome-role" data-snap-text>
+                {f.role}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="welcome-line" data-snap-text>
+        We run Fly Guide from our office in Pazhayannur, Thrissur. You talk to us directly, from your first question to
+        your e-ticket.
+      </p>
+    </div>
+  </div>
+  <button class="welcome-skip" type="button" data-welcome-skip>Skip</button>
+</div>
+
+<script>
+  import { initWelcome } from '../scripts/welcome-intro';
+  const root = document.querySelector<HTMLElement>('[data-welcome]');
+  if (root) initWelcome(root);
+</script>
+
+<style>
+  .welcome {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: none;
+    place-items: center;
+    overflow: hidden;
+    color: var(--on-night);
+    background: var(--welcome-bg);
+    perspective: 1100px;
+    cursor: pointer;
+  }
+
+  :global(html.show-intro) .welcome {
+    display: grid;
+  }
+
+  :global(html.intro-lock) {
+    overflow: hidden;
+  }
+
+  /* Safety net: if the script never takes over, get out of the way */
+  .welcome:not(.is-live) {
+    animation: welcome-safety 0.4s ease 6s forwards;
+  }
+
+  @keyframes welcome-safety {
+    to {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+
+  .welcome.is-fading {
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  .welcome.is-breaking {
+    background: none;
+  }
+
+  .welcome.is-breaking .welcome-stage,
+  .welcome.is-breaking .welcome-skip,
+  .welcome.is-breaking::before {
+    visibility: hidden;
+  }
+
+  .welcome :global(canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* A light passes over the glass once, so it reads as a mirror before it breaks */
+  .welcome::before {
+    content: '';
+    position: absolute;
+    inset: -20%;
+    background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.09) 50%, transparent 58%);
+    transform: translateX(-70%);
+    animation: welcome-sheen 1.3s ease-in-out 0.9s forwards;
+    pointer-events: none;
+  }
+
+  @keyframes welcome-sheen {
+    to {
+      transform: translateX(70%);
+    }
+  }
+
+  /* ---------- 3D: a slow float, plus a tilt that follows the mouse (--tx, --ty from the script) ---------- */
+  .welcome-stage {
+    width: 100%;
+    display: grid;
+    place-items: center;
+    transform-style: preserve-3d;
+    animation: welcome-float 6s ease-in-out infinite alternate;
+  }
+
+  @keyframes welcome-float {
+    from {
+      transform: rotateX(1.5deg) rotateY(-2.5deg);
+    }
+    to {
+      transform: rotateX(-1.5deg) rotateY(2.5deg);
+    }
+  }
+
+  .welcome-pane {
+    width: min(100% - 40px, 780px);
+    display: grid;
+    justify-items: center;
+    gap: clamp(12px, 2.4vh, 22px);
+    text-align: center;
+    transform-style: preserve-3d;
+    transform: rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
+    transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* Before the glass breaks by itself, the scene settles flat so the break starts from it */
+  .welcome.is-settling .welcome-stage,
+  .welcome.is-flat .welcome-stage {
+    animation: none;
+    transform: none;
+  }
+
+  .welcome.is-settling .welcome-pane {
+    --tx: 0deg;
+    --ty: 0deg;
+    transition-duration: 0.3s;
+  }
+
+  .welcome.is-flat .welcome-pane,
+  .welcome.is-flat .welcome-pane > *,
+  .welcome.is-flat .welcome-people li {
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+
+  .welcome-brand {
+    margin: 0;
+    font-size: var(--step--1);
+    font-weight: 600;
+    color: var(--on-night-muted);
+    transform: translateZ(10px);
+  }
+
+  .welcome h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--step-4);
+    font-weight: 750;
+    line-height: 1.05;
+    letter-spacing: 0;
+    color: #fff;
+    text-wrap: wrap;
+    text-shadow: 0 10px 30px rgb(5 4 30 / 0.5);
+    transform: translateZ(30px);
+  }
+
+  .welcome-people {
+    list-style: none;
+    margin: clamp(4px, 1.5vh, 14px) 0 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    gap: clamp(20px, 6vw, 72px);
+    transform-style: preserve-3d;
+  }
+
+  .welcome-people li {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 4px;
+    width: clamp(132px, 24vmin, 240px);
+    transform: translateZ(60px);
+  }
+
+  /* The round frame. The photo is taller than the frame and sits on its bottom edge, so the head
+     stands out above the ring; below the middle it is cut to the circle. */
+  .welcome-photo {
+    --d: clamp(112px, 20vmin, 200px);
+    position: relative;
+    display: block;
+    width: var(--d);
+    aspect-ratio: 1;
+    margin: calc(var(--d) * 0.25) 0 14px;
+    border-radius: 50%;
+    background: var(--disc-fill);
+    box-shadow: 0 0 0 var(--disc-ring) var(--orange-on-night);
+  }
+
+  .welcome-photo::before,
+  .welcome-photo::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .welcome-photo::before {
+    inset: var(--disc-glow-inset);
+    background: var(--disc-glow);
+  }
+
+  .welcome-photo::after {
+    left: calc((100% - var(--disc-floor-w)) / 2);
+    top: var(--disc-floor-top);
+    width: var(--disc-floor-w);
+    height: var(--disc-floor-h);
+    background: var(--disc-floor);
+  }
+
+  .welcome-photo img {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: auto;
+    filter: var(--photo-filter);
+    /* the circle, plus everything above its middle */
+    mask:
+      radial-gradient(circle closest-side at 50% 60%, #000 99%, transparent 100%),
+      linear-gradient(#000 0 0) top / 100% 60% no-repeat;
+  }
+
+  .welcome-name {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 700;
+    line-height: 1.2;
+    color: #fff;
+    text-shadow: 0 4px 14px rgb(5 4 30 / 0.45);
+  }
+
+  .welcome-role {
+    font-size: var(--step--1);
+    line-height: 1.35;
+    color: var(--on-night-muted);
+  }
+
+  .welcome-line {
+    max-width: 34em;
+    margin: clamp(4px, 1.5vh, 14px) 0 0;
+    font-size: var(--step-0);
+    line-height: 1.55;
+    color: var(--on-night-muted);
+    text-wrap: wrap;
+  }
+
+  .welcome-skip {
+    position: absolute;
+    right: max(20px, env(safe-area-inset-right));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    min-height: 40px;
+    padding: 8px 18px;
+    border-radius: 999px;
+    border: 1.5px solid rgb(var(--on-night-rgb) / 0.35);
+    background: transparent;
+    color: var(--on-night);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .welcome-skip:hover {
+    background: rgb(var(--on-night-rgb) / 0.08);
+  }
+
+  /* ---------- Entrance: words rise in, and the founders turn in from the sides ---------- */
+  .welcome-brand,
+  .welcome h2,
+  .welcome-line {
+    animation: welcome-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+
+  .welcome h2 {
+    animation-delay: 0.08s;
+  }
+
+  .welcome-line {
+    animation-delay: 0.45s;
+  }
+
+  .welcome-people li {
+    animation: welcome-turn 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(0.15s + var(--i) * 0.12s);
+  }
+
+  @keyframes welcome-rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px) rotateX(35deg);
+    }
+  }
+
+  @keyframes welcome-turn {
+    from {
+      opacity: 0;
+      transform: translateZ(-160px) rotateY(calc(var(--side) * 45deg));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .welcome::before,
+    .welcome-stage,
+    .welcome-brand,
+    .welcome h2,
+    .welcome-people li,
+    .welcome-line {
+      animation: none;
+    }
+  }
+</style>

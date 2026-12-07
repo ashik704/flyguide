@@ -4,7 +4,7 @@
   "description": "Flight tickets and holiday packages from Pazhayannur, Thrissur, Kerala",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#13123f",
+  "background_color": "#ffffff",
   "theme_color": "#13123f",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },

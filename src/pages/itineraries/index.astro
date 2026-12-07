@@ -7,7 +7,8 @@ import TripTour from '../../components/TripTour.astro';
 import Faq from '../../components/Faq.astro';
 import CtaBand from '../../components/CtaBand.astro';
 import Icon from '../../components/Icon.astro';
-import { itineraries, itineraryUrl, nightsDays } from '../../data/itineraries';
+import CallNumbers from '../../components/CallNumbers.astro';
+import { itineraries, itineraryUrl, listings, nightsDays } from '../../data/itineraries';
 import { business, whatsappLink } from '../../config/site';
 
 const site = Astro.site ?? new URL(Astro.url.origin);
@@ -43,6 +44,8 @@ const listSchema = {
     name: `${it.title} (${nightsDays(it)})`,
   })),
 };
+// one card per place: places with several plans (Thailand, Lakshadweep, Kerala) open a page listing them
+const places = listings();
 const askOther = 'Hi Fly Guide, I would like an itinerary for: ';
 ---
 
@@ -78,14 +81,14 @@ const askOther = 'Hi Fly Guide, I would like an itinerary for: ';
   <section class="section itin-section" id="all-itineraries">
     <div class="container">
       <div class="section-head">
-        <h2>{itineraries.length} ready-made trips</h2>
+        <h2>{places.length} places, {itineraries.length} ready-made plans</h2>
         <p>Each plan shows the route on a map and what you do each day. Prices depend on your dates and hotels, so we quote on WhatsApp.</p>
       </div>
       <div class="itin-grid">
         {
-          itineraries.map((it) => (
+          places.map((l) => (
             <div data-s3d="rise">
-              <ItineraryCard itinerary={it} headingLevel="h3" />
+              <ItineraryCard itinerary={l.it} listing={l} headingLevel="h3" />
             </div>
           ))
         }
@@ -102,10 +105,7 @@ const askOther = 'Hi Fly Guide, I would like an itinerary for: ';
                 <Icon name="whatsapp" />
                 Ask on WhatsApp
               </a>
-              <a class="more-call" href={`tel:${business.phones[1].tel}`}>
-                <Icon name="phone" size={18} />
-                Call {business.phones[1].display}
-              </a>
+              <CallNumbers class="more-call" label="Call" inline iconSize={18} />
             </div>
             <span class="card-light" aria-hidden="true"></span>
           </article>
@@ -181,9 +181,7 @@ const askOther = 'Hi Fly Guide, I would like an itinerary for: ';
     margin-top: 6px;
   }
 
-  .more-call {
-    display: inline-flex;
-    align-items: center;
+  .more-actions :global(.more-call) {
     gap: 8px;
     font-weight: 600;
     color: var(--on-night);

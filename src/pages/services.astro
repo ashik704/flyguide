@@ -4,7 +4,8 @@ import PageHero from '../components/PageHero.astro';
 import TripEnquiry from '../components/TripEnquiry.astro';
 import CtaBand from '../components/CtaBand.astro';
 import Icon from '../components/Icon.astro';
-import { business, whatsappLink } from '../config/site';
+import CallNumbers from '../components/CallNumbers.astro';
+import { whatsappLink } from '../config/site';
 import { services, bookingSteps } from '../data/services';
 
 const site = Astro.site ?? new URL(Astro.url.origin);
@@ -41,10 +42,7 @@ const breadcrumbs = [{ name: 'Services', path: '/services/' }];
         <Icon name="plane" />
         Get a quote
       </a>
-      <a class="btn btn--on-night" href={`tel:${business.phones[0].tel}`}>
-        <Icon name="phone" />
-        Call {business.phones[0].display}
-      </a>
+      <CallNumbers class="btn btn--on-night" label="Call" />
     </div>
   </PageHero>
 
@@ -121,7 +119,7 @@ const breadcrumbs = [{ name: 'Services', path: '/services/' }];
 
   <section class="section" id="enquire">
     <div class="container">
-      <TripEnquiry id="services-plan" heading="Tell us what you need" />
+      <TripEnquiry id="services-plan" />
     </div>
   </section>
 

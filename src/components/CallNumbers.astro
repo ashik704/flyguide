@@ -1,0 +1,87 @@
+---
+// Both office phone numbers (Ajmal and Siyad) as call links, for every place that offers a call.
+// WhatsApp stays on the main number (business.whatsapp); this is only for calls.
+// - stacked (default): the numbers sit one above the other, so it is no wider than one number.
+//   Pass `class="btn btn--on-night"` to show it as a hero button.
+// - inline: "+91 96564 24084 or +91 96564 24089", for use inside a sentence or a small link line.
+import Icon from './Icon.astro';
+import { business } from '../config/site';
+
+interface Props {
+  class?: string;
+  /** Words before the numbers, e.g. "Call" or "Or call" */
+  label?: string;
+  inline?: boolean;
+  /** Phone icon size in px; leave out for the button size */
+  iconSize?: number;
+}
+
+const { class: className, label, inline = false, iconSize } = Astro.props;
+---
+
+<div class:list={['call-numbers', { 'is-inline': inline }, className]}>
+  <Icon name="phone" size={iconSize} />
+  {label && <span class="call-label">{label}</span>}
+  <span class="call-list">
+    {
+      business.phones.map((p, i) => (
+        <span class="call-item">
+          {inline && i > 0 && <span class="call-or">or </span>}
+          <a href={`tel:${p.tel}`} aria-label={`Call ${p.person} on ${p.display}`}>
+            {p.display}
+          </a>
+        </span>
+      ))
+    }
+  </span>
+</div>
+
+<style>
+  .call-numbers {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: default;
+  }
+
+  /* Used as a hero button: the links inside are the buttons, so the box itself doesn't move */
+  .call-numbers:global(.btn):hover {
+    transform: none;
+  }
+
+  .call-list {
+    display: grid;
+    line-height: 1.2;
+  }
+
+  .call-numbers:global(.btn) .call-list {
+    font-size: 0.9375rem;
+  }
+
+  .is-inline .call-list {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 6px;
+  }
+
+  .call-item {
+    white-space: nowrap;
+  }
+
+  .call-or {
+    font-weight: 500;
+    opacity: 0.8;
+  }
+
+  .call-list a {
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+    text-underline-offset: 3px;
+  }
+
+  .call-list a:hover {
+    text-decoration: underline;
+  }
+</style>

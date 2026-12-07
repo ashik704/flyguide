@@ -31,7 +31,7 @@ export const business = {
     {
       name: 'Ajmal P.A.',
       fullName: 'Ajmal Palliparambil Aliyar',
-      role: 'Founder',
+      role: 'Co-Founder & CEO',
       officePhone: { display: '+91 96564 24084', tel: '+919656424084' },
       personalPhone: { display: '+91 89432 67203', tel: '+918943267203' },
       personalEmail: 'ajmalpallilarambil1805@gmail.com',
@@ -39,7 +39,7 @@ export const business = {
     {
       name: 'Siyad',
       fullName: 'Siyad',
-      role: 'Founder',
+      role: 'Co-Founder & Managing Director',
       officePhone: { display: '+91 96564 24089', tel: '+919656424089' },
       personalPhone: { display: '+91 80750 82407', tel: '+918075082407' },
       personalEmail: 'siyadc2k@gmail.com',

@@ -8,6 +8,8 @@ import DestinationCard from '../components/DestinationCard.astro';
 import Faq from '../components/Faq.astro';
 import MapEmbed from '../components/MapEmbed.astro';
 import Icon from '../components/Icon.astro';
+import CallNumbers from '../components/CallNumbers.astro';
+import WelcomeIntro from '../components/WelcomeIntro.astro';
 import ItineraryCard from '../components/ItineraryCard.astro';
 import SeaToSnow from '../components/SeaToSnow.astro';
 import BoardingFlight from '../components/BoardingFlight.astro';
@@ -35,6 +37,15 @@ const featuredTrips = ['kashmir', 'explore-kerala', 'dubai', 'europe']
   title="Fly Guide Travel and Tours | Flight Tickets & Holidays, Thrissur"
   description="Flight tickets, holiday packages and group tours from Pazhayannur, Thrissur. Malaysia, Thailand, Egypt, Maldives, north India and Kerala trips."
 >
+  <!-- Welcome with the founders, once per visit (WelcomeIntro.astro). Decided here, before the first
+       paint, so it never flashes: not again in the same visit, and not when the link jumps to a section. -->
+  <script is:inline slot="head">
+    try {
+      if (!location.hash && !sessionStorage.getItem('fg-intro')) document.documentElement.classList.add('show-intro');
+    } catch (e) {}
+  </script>
+  <WelcomeIntro />
+
   <!-- Hero -->
   <!-- The hero and "How booking works" share one 3D scene on large screens (src/scripts/journey.ts):
        the plane cruises behind the hero text, flies on while the booking steps play, then climbs off
@@ -61,10 +72,7 @@ const featuredTrips = ['kashmir', 'explore-kerala', 'dubai', 'europe']
             <Icon name="plane" />
             Plan your trip
           </a>
-          <a class="btn btn--on-night" href={`tel:${business.phones[0].tel}`}>
-            <Icon name="phone" />
-            Call {business.phones[0].display}
-          </a>
+          <CallNumbers class="btn btn--on-night" label="Call" />
         </div>
         <div class="hero-board">
           <DepartureBoard />
@@ -97,7 +105,7 @@ const featuredTrips = ['kashmir', 'explore-kerala', 'dubai', 'europe']
   <section class="plan-section" id="plan-section">
     <div class="container">
       <div data-s3d="rise">
-        <TripEnquiry id="plan" heading="Get a fare or a holiday plan" />
+        <TripEnquiry id="plan" />
       </div>
     </div>
   </section>
@@ -584,7 +592,7 @@ const featuredTrips = ['kashmir', 'explore-kerala', 'dubai', 'europe']
     }
     /* zoomed in on the plane, which is small in the full-width picture */
     .hero-scene :global(img) {
-      transform: scale(1.75);
+      transform: scale(1.3);
       transform-origin: 72% 50%;
     }
     .hero-scene {

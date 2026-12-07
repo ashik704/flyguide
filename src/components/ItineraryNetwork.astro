@@ -3,7 +3,10 @@
 // every itinerary, airline route-map style, in two views (Across India / Abroad) so the
 // places in South India are not crowded together. Each place links to its itinerary.
 import { fitProjection, landDots, curve, type LatLon } from '../lib/route-map';
-import { itineraries, itineraryUrl, stopById, type Itinerary } from '../data/itineraries';
+import { listings, listingUrl, stopById, type Listing } from '../data/itineraries';
+
+// one place per itinerary; a place with several plans (Thailand…) appears once, linking to its plans
+const places = listings();
 
 const HOME = { lat: 10.665, lon: 76.425 };
 const W = 640;
@@ -12,7 +15,7 @@ interface View {
   key: string;
   label: string;
   H: number;
-  items: Itinerary[];
+  items: Listing[];
   /** extra points that only widen the map, leaving room for labels */
   room: LatLon[];
   /** label beside the office dot; none where places crowd around it */
@@ -24,7 +27,7 @@ const views: View[] = [
     key: 'india',
     label: 'Across India',
     H: 520,
-    items: itineraries.filter((it) => it.region !== 'international'),
+    items: places.filter((l) => l.it.region !== 'international'),
     room: [{ lat: 20, lon: 90 }],
     homeSide: 'none',
   },
@@ -32,7 +35,7 @@ const views: View[] = [
     key: 'abroad',
     label: 'Abroad',
     H: 380,
-    items: itineraries.filter((it) => it.region === 'international'),
+    items: places.filter((l) => l.it.region === 'international'),
     room: [{ lat: 20, lon: 120 }],
     homeSide: 'w',
   },
@@ -41,9 +44,11 @@ const views: View[] = [
 const pct = (v: number, max: number) => ((v / max) * 100).toFixed(2);
 
 const built = views.map((v) => {
-  const hubs = v.items.map((it) => {
+  const hubs = v.items.map((l) => {
+    const it = l.it;
     const s = stopById(it, it.hub);
-    return { it, lat: s.lat, lon: s.lon, side: it.hubLabel ?? 'e' };
+    const name = l.kind === 'group' ? l.group.name : (it.short ?? it.name);
+    return { href: listingUrl(l), name, lat: s.lat, lon: s.lon, side: it.hubLabel ?? 'e' };
   });
   const proj = fitProjection([HOME, ...hubs, ...v.room], W, v.H, 56, 44);
   const hx = proj.x(HOME.lon);
@@ -100,9 +105,9 @@ const built = views.map((v) => {
           {v.homeSide !== 'none' && <span>Thrissur</span>}
         </span>
         {v.hubs.map((h) => (
-          <a class="net-stop" href={itineraryUrl(h.it)} data-side={h.side} style={`left:${h.left}%;top:${h.top}%`}>
+          <a class="net-stop" href={h.href} data-side={h.side} style={`left:${h.left}%;top:${h.top}%`}>
             <i />
-            <span>{h.it.short ?? h.it.name}</span>
+            <span>{h.name}</span>
           </a>
         ))}
       </div>

@@ -7,12 +7,13 @@
 import { Picture } from 'astro:assets';
 import Icon from './Icon.astro';
 import poster from '../assets/tour/tour-overview.jpg';
-import { itineraries, itineraryUrl, nightsDays } from '../data/itineraries';
+import { listings, listingLength, listingName, listingUrl } from '../data/itineraries';
 import type { TourModel } from '../scripts/tour-scene';
 
+// A place with several plans (kerala, lakshadweep, thailand) is one stop, linking to its plans page
 const tour: [slug: string, model: TourModel][] = [
   ['kochi-day-trip', 'fishingNet'],
-  ['explore-kerala', 'munnar'],
+  ['kerala', 'munnar'],
   ['lakshadweep', 'island'],
   ['goa', 'lighthouse'],
   ['bangalore', 'vidhanaSoudha'],
@@ -25,10 +26,18 @@ const tour: [slug: string, model: TourModel][] = [
   ['vietnam', 'goldenBridge'],
   ['europe', 'europe'],
 ];
+const all = listings();
 const stops = tour.map(([slug, model]) => {
-  const it = itineraries.find((x) => x.slug === slug);
-  if (!it) throw new Error(`TripTour: no itinerary "${slug}"`);
-  return { it, model };
+  const l = all.find((x) => (x.kind === 'group' ? x.group.slug : x.it.slug) === slug);
+  if (!l) throw new Error(`TripTour: no itinerary or place "${slug}"`);
+  return {
+    model,
+    name: listingName(l),
+    length: listingLength(l),
+    summary: l.kind === 'group' ? l.group.summary : l.it.summary,
+    url: listingUrl(l),
+    link: l.kind === 'group' ? `See the ${l.plans.length} plans` : 'See the day plan',
+  };
 });
 ---
 
@@ -54,16 +63,16 @@ const stops = tour.map(([slug, model]) => {
         </div>
         <ol class="tour-list">
           {
-            stops.map(({ it, model }, i) => (
-              <li class="tour-item" data-tour-item={i + 1} data-tour-model={model}>
+            stops.map((s, i) => (
+              <li class="tour-item" data-tour-item={i + 1} data-tour-model={s.model}>
                 <p class="tour-count">
                   Trip {i + 1} of {stops.length}
                 </p>
-                <h3>{it.name}</h3>
-                <p class="tour-days">{nightsDays(it)}</p>
-                <p class="tour-summary">{it.summary}</p>
-                <a class="tour-link" href={itineraryUrl(it)}>
-                  See the day plan
+                <h3>{s.name}</h3>
+                <p class="tour-days">{s.length}</p>
+                <p class="tour-summary">{s.summary}</p>
+                <a class="tour-link" href={s.url}>
+                  {s.link}
                   <Icon name="arrow" size={18} />
                 </a>
               </li>
@@ -88,8 +97,8 @@ const stops = tour.map(([slug, model]) => {
 </script>
 
 <style>
-  /* Phones, small tablets, reduced motion, no JavaScript: a short band with the heading and a still
-     picture of the models (the trip cards below list every trip) */
+  /* Large screens with reduced motion or no JavaScript: a short band with the heading and a still
+     picture of the models (the trip cards below list every trip). Hidden on phones, see below. */
   .tour {
     position: relative;
     background: linear-gradient(180deg, #121848 0%, #2a3490 100%);
@@ -119,6 +128,14 @@ const stops = tour.map(([slug, model]) => {
   .tour-poster {
     order: 2;
     margin-top: 20px;
+  }
+
+  /* Phones and small tablets: no band at all; the trip cards below list every trip.
+     The poster is lazy-loaded, so hidden it is never downloaded. */
+  @media (max-width: 960px) {
+    .tour {
+      display: none;
+    }
   }
 
   .tour-poster :global(img) {

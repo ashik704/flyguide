@@ -5,20 +5,35 @@ import { Picture } from 'astro:assets';
 import RouteMap from './RouteMap.astro';
 import Icon from './Icon.astro';
 import { regionLabels } from '../data/destinations';
-import { enquiryMessage, itineraryUrl, nightsDays, routeNames, type Itinerary } from '../data/itineraries';
+import {
+  enquiryMessage,
+  groupUrl,
+  itineraryUrl,
+  listingLength,
+  nightsDays,
+  routeNames,
+  type Itinerary,
+  type Listing,
+} from '../data/itineraries';
 import { whatsappLink } from '../config/site';
 
 interface Props {
   itinerary: Itinerary;
+  /** Show a place with several plans as one card (its first plan's photo and map), opening the place page */
+  listing?: Listing;
   headingLevel?: 'h2' | 'h3';
 }
 
-const { itinerary: it, headingLevel = 'h3' } = Astro.props;
+const { itinerary: it, listing, headingLevel = 'h3' } = Astro.props;
 const Heading = headingLevel;
-const url = itineraryUrl(it);
+const group = listing?.kind === 'group' ? listing : null;
+const url = group ? groupUrl(group.group) : itineraryUrl(it);
 const site = Astro.site ?? new URL(Astro.url.origin);
-const wa = whatsappLink(enquiryMessage(it, new URL(url, site).href));
+const wa = group
+  ? whatsappLink(`Hi Fly Guide, I'm interested in your ${group.group.name} itineraries. Which plan suits us?\n\nTravel dates: \nNumber of travellers (adults / children): \n\n${new URL(url, site).href}`)
+  : whatsappLink(enquiryMessage(it, new URL(url, site).href));
 const route = routeNames(it);
+const title = group ? group.group.name : it.name;
 ---
 
 <article class="ticket" data-region={it.region} data-tilt="soft">
@@ -32,7 +47,17 @@ const route = routeNames(it);
       loading="lazy"
       style={it.photoPosition ? `object-position:${it.photoPosition}` : undefined}
     />
-    <span class="ticket-days"><strong>{it.days}</strong> {it.days === 1 ? 'day' : 'days'}</span>
+    {
+      group ? (
+        <span class="ticket-days">
+          <strong>{group.plans.length}</strong> plans
+        </span>
+      ) : (
+        <span class="ticket-days">
+          <strong>{it.days}</strong> {it.days === 1 ? 'day' : 'days'}
+        </span>
+      )
+    }
     <div class="ticket-map">
       <RouteMap itinerary={it} variant="mini" />
     </div>
@@ -40,18 +65,30 @@ const route = routeNames(it);
   <div class="ticket-stub">
     <span class="region-tag" data-region={it.region}>{regionLabels[it.region]}</span>
     <Heading class="ticket-title">
-      <a href={url}>{it.name}</a>
+      <a href={url}>{title}</a>
     </Heading>
-    <ol class="ticket-route" aria-label="Route">
-      {route.map((name) => <li>{name}</li>)}
-    </ol>
+    {
+      group ? (
+        <ul class="ticket-plans" aria-label="Plans">
+          {group.plans.map((p) => (
+            <li>{p.planName ?? p.name}</li>
+          ))}
+        </ul>
+      ) : (
+        <ol class="ticket-route" aria-label="Route">
+          {route.map((name) => (
+            <li>{name}</li>
+          ))}
+        </ol>
+      )
+    }
     <p class="ticket-meta">
       <Icon name="calendar" size={18} />
-      {nightsDays(it)}
+      {group ? listingLength(group) : nightsDays(it)}
     </p>
     <div class="ticket-actions">
       <a class="text-link ticket-more" href={url} tabindex="-1" aria-hidden="true">
-        Day-by-day plan
+        {group ? `See the ${group.plans.length} plans` : 'Day-by-day plan'}
         <Icon name="arrow" />
       </a>
       <a
@@ -59,7 +96,7 @@ const route = routeNames(it);
         href={wa}
         target="_blank"
         rel="noopener"
-        aria-label={`Enquire about the ${it.name} itinerary on WhatsApp`}
+        aria-label={`Enquire about ${group ? `the ${title} itineraries` : `the ${title} itinerary`} on WhatsApp`}
       >
         <Icon name="whatsapp" />
         Enquire
@@ -174,6 +211,21 @@ const route = routeNames(it);
     font-family: var(--font-display);
     font-size: 1.0625rem;
     font-weight: 780;
+  }
+
+  .ticket-plans {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0 0 0 18px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--navy);
+    line-height: 1.4;
+  }
+
+  .ticket-plans li::marker {
+    color: var(--orange);
   }
 
   /* Mini route map sitting over the tear line */

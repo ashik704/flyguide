@@ -1,0 +1,314 @@
+---
+// A place with more than one plan (Thailand, Lakshadweep, Kerala…): /itineraries/<group>/ lists its plans.
+// Banner with the place's clip behind it on large screens (src/scripts/trip-video.ts), then one card per
+// plan with a short clip (src/scripts/card-video.ts) or its photo, what makes it different, its length and
+// route, and links to its full day plan and to enquire on WhatsApp. Phones get photos only.
+// Rendered by src/pages/itineraries/[slug].astro.
+import { Picture, getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHero from './PageHero.astro';
+import CtaBand from './CtaBand.astro';
+import Icon from './Icon.astro';
+import { regionLabels } from '../data/destinations';
+import {
+  enquiryMessage,
+  groupPlans,
+  groupUrl,
+  itineraryUrl,
+  nightsDays,
+  routeNames,
+  type ItineraryGroup,
+} from '../data/itineraries';
+import { whatsappLink } from '../config/site';
+import '../styles/trip-banner.css';
+
+interface Props {
+  group: ItineraryGroup;
+}
+
+const { group } = Astro.props;
+const plans = groupPlans(group.slug);
+const first = plans[0];
+const site = Astro.site ?? new URL(Astro.url.origin);
+const og = await getImage({ src: first.photo, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
+
+const breadcrumbs = [
+  { name: 'Itineraries', path: '/itineraries/' },
+  { name: group.name, path: groupUrl(group) },
+];
+
+const listSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: group.title,
+  itemListElement: plans.map((p, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    url: new URL(itineraryUrl(p), site).href,
+    name: `${p.title} (${nightsDays(p)})`,
+  })),
+};
+const plansWord = `${plans.length} plans`;
+---
+
+<Base
+  title={group.seoTitle}
+  description={`${group.summary} ${plansWord} by Fly Guide Travel and Tours, Thrissur.`.slice(0, 165)}
+  image={og.src}
+  imageAlt={first.photoAlt}
+  breadcrumbs={breadcrumbs}
+  jsonLd={listSchema}
+>
+  <PageHero title={group.title} lead={group.summary} breadcrumbs={breadcrumbs}>
+    {
+      group.video && (
+        <div
+          slot="backdrop"
+          class="trip-video"
+          data-trip-video={`/videos/itineraries/${group.video.file ?? group.slug}.mp4`}
+          aria-hidden="true"
+        />
+      )
+    }
+    <div slot="actions" class="hero-actions">
+      <a class="btn" href="#plans">
+        <Icon name="route" />
+        See the {plansWord}
+      </a>
+    </div>
+    <div slot="aside" class="trip-photo">
+      <div class="trip-photo-frame">
+        <Picture
+          src={first.photo}
+          alt={first.photoAlt}
+          widths={[420, 640, 900, 1200]}
+          sizes="(max-width: 880px) 92vw, 520px"
+          formats={['avif', 'webp']}
+          loading="eager"
+          fetchpriority="high"
+          style={first.photoPosition ? `object-position:${first.photoPosition}` : undefined}
+        />
+        <span class="trip-photo-region" data-region={first.region}>{regionLabels[first.region]}</span>
+      </div>
+    </div>
+  </PageHero>
+
+  <section class="section" id="plans">
+    <div class="container">
+      <div class="section-head">
+        <h2>{plansWord} for {group.name}</h2>
+        <p>Each plan has its own day-by-day page. We can change any of them to suit your dates, group and budget.</p>
+      </div>
+      <ol class="plans">
+        {
+          plans.map((p, i) => {
+            const url = itineraryUrl(p);
+            const wa = whatsappLink(enquiryMessage(p, new URL(url, site).href));
+            return (
+              <li class="plan-card" data-tilt="soft">
+                <a class="plan-media" href={url} tabindex="-1" aria-hidden="true">
+                  <Picture
+                    src={p.photo}
+                    alt=""
+                    widths={[480, 720, 960]}
+                    sizes="(max-width: 760px) 92vw, 46vw"
+                    formats={['avif', 'webp']}
+                    loading="lazy"
+                    style={p.photoPosition ? `object-position:${p.photoPosition}` : undefined}
+                  />
+                  {p.cardVideo && <span class="plan-video" data-card-video={`/videos/cards/${p.cardVideo}.mp4`} />}
+                  <span class="plan-num">Plan {i + 1}</span>
+                </a>
+                <div class="plan-body">
+                  <h3>
+                    <a href={url}>{p.name}</a>
+                  </h3>
+                  {p.planName && <p class="plan-kind">{p.planName}</p>}
+                  <p class="plan-meta">
+                    <Icon name="calendar" size={18} />
+                    {nightsDays(p)}
+                  </p>
+                  <ol class="plan-route" aria-label="Route">
+                    {routeNames(p).map((n) => (
+                      <li>{n}</li>
+                    ))}
+                  </ol>
+                  <p class="plan-summary">{p.summary}</p>
+                  <div class="plan-actions">
+                    <a class="btn btn--small" href={url}>
+                      <Icon name="route" />
+                      See the day plan
+                    </a>
+                    <a
+                      class="btn btn--small btn--outline"
+                      href={wa}
+                      target="_blank"
+                      rel="noopener"
+                      aria-label={`Enquire about ${p.name} on WhatsApp`}
+                    >
+                      <Icon name="whatsapp" />
+                      Enquire
+                    </a>
+                  </div>
+                </div>
+              </li>
+            );
+          })
+        }
+      </ol>
+    </div>
+  </section>
+
+  <CtaBand
+    title={`Want a different ${group.name} plan?`}
+    text="Tell us your dates, how many of you are travelling and what you would like to see. We will send a day-by-day plan."
+    message={`Hi Fly Guide, I would like a ${group.name} itinerary for: `}
+  />
+</Base>
+
+<style>
+  .plans {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(18px, 2.6vw, 32px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .plan-card {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    border-radius: var(--r-l);
+    overflow: hidden;
+    background: var(--paper);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .plan-media {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: var(--night-2);
+  }
+
+  .plan-media :global(picture),
+  .plan-media :global(img),
+  .plan-video :global(video) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .plan-video {
+    position: absolute;
+    inset: 0;
+  }
+
+  .plan-video :global(video) {
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+
+  .plan-video:global(.is-playing) :global(video) {
+    opacity: 1;
+  }
+
+  .plan-num {
+    position: absolute;
+    left: 14px;
+    top: 14px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--orange);
+    color: var(--on-orange);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+
+  .plan-body {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding: clamp(18px, 2.4vw, 26px);
+  }
+
+  .plan-body h3 {
+    font-size: var(--step-2);
+  }
+
+  .plan-body h3 a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .plan-body h3 a:hover {
+    color: var(--navy);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .plan-kind {
+    font-weight: 650;
+    color: var(--navy);
+  }
+
+  .plan-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .plan-meta :global(svg) {
+    color: var(--orange);
+  }
+
+  .plan-route {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .plan-route li + li::before {
+    content: '→';
+    margin: 0 8px;
+    color: var(--orange);
+  }
+
+  .plan-summary {
+    color: var(--muted);
+  }
+
+  .plan-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  @media (max-width: 760px) {
+    .plans {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+
+<script>
+  import { initTripVideo } from '../scripts/trip-video';
+  import { initCardVideos } from '../scripts/card-video';
+
+  const tripVideo = document.querySelector<HTMLElement>('[data-trip-video]');
+  if (tripVideo) initTripVideo(tripVideo);
+  initCardVideos(document.querySelectorAll<HTMLElement>('[data-card-video]'));
+</script>
