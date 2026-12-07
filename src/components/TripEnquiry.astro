@@ -209,7 +209,15 @@ const holidayPlaces = destinations.map((d) => d.name);
     </button>
     <button class="stub-alt" type="button" data-email-btn>Send by email instead</button>
     <p class="stub-note">
-      We reply with fares and options. Prefer to talk? Call <a href={`tel:${business.phones[0].tel}`}>{business.phones[0].display}</a>.</p>
+      We reply with fares and options. Prefer to talk? Call{' '}
+      {business.phones.map((p, i) => (
+        <>
+          {i > 0 && ' or '}
+          <a href={`tel:${p.tel}`} aria-label={`Call ${p.person} on ${p.display}`}>{p.display}</a>
+        </>
+      ))}
+      .
+    </p>
   </div>
 
   <datalist id={`${uid}-places`}>

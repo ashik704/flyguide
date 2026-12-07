@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import logo from '../assets/brand/logo.png';
 import Icon from './Icon.astro';
+import CallNumbers from './CallNumbers.astro';
 import { business, nav, whatsappLink } from '../config/site';
 
 const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
@@ -30,10 +31,7 @@ const waHello = whatsappLink('Hi Fly Guide, I would like to plan a trip.');
     </nav>
 
     <div class="actions">
-      <a class="call-link" href={`tel:${business.phones[0].tel}`}>
-        <Icon name="phone" size={18} />
-        <span>{business.phones[0].display}</span>
-      </a>
+      <CallNumbers class="call-link" iconSize={18} />
       <a class="btn btn--small wa-btn" href={waHello} target="_blank" rel="noopener" aria-label="WhatsApp us">
         <Icon name="whatsapp" />
         <span class="wa-label">WhatsApp us</span>
@@ -165,16 +163,12 @@ const waHello = whatsappLink('Hi Fly Guide, I would like to plan a trip.');
     gap: 8px;
   }
 
-  .call-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 10px;
+  .actions :global(.call-link) {
+    gap: 8px;
+    padding: 4px 10px;
     font-weight: 650;
-    font-size: 0.95rem;
-    text-decoration: none;
+    font-size: 0.875rem;
     color: var(--navy);
-    white-space: nowrap;
   }
 
   .menu-toggle {
@@ -257,7 +251,7 @@ const waHello = whatsappLink('Hi Fly Guide, I would like to plan a trip.');
   }
 
   @media (max-width: 1300px) {
-    .call-link {
+    .actions :global(.call-link) {
       display: none;
     }
   }

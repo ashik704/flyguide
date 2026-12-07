@@ -8,6 +8,7 @@ import RouteMap from './RouteMap.astro';
 import ItineraryCard from './ItineraryCard.astro';
 import CtaBand from './CtaBand.astro';
 import Icon from './Icon.astro';
+import CallNumbers from './CallNumbers.astro';
 import { destinations, regionLabels } from '../data/destinations';
 import {
   itineraries,
@@ -21,7 +22,7 @@ import {
   groupUrl,
   type Itinerary,
 } from '../data/itineraries';
-import { business, whatsappLink } from '../config/site';
+import { whatsappLink } from '../config/site';
 import '../styles/trip-banner.css';
 
 interface Props {
@@ -224,10 +225,7 @@ const tripSchema = {
           <Icon name="whatsapp" />
           Send this itinerary on WhatsApp
         </a>
-        <a class="enquire-call" href={`tel:${business.phones[0].tel}`}>
-          <Icon name="phone" size={18} />
-          Or call {business.phones[0].display}
-        </a>
+        <CallNumbers class="enquire-call" label="Or call" inline iconSize={18} />
       </aside>
     </div>
   </section>
@@ -489,9 +487,7 @@ const tripSchema = {
     color: var(--on-night-muted);
   }
 
-  .enquire-call {
-    display: inline-flex;
-    align-items: center;
+  .enquire :global(.enquire-call) {
     gap: 8px;
     font-weight: 600;
     color: var(--on-night);

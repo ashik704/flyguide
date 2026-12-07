@@ -7,10 +7,11 @@ import DestinationCard from '../../components/DestinationCard.astro';
 import Faq from '../../components/Faq.astro';
 import CtaBand from '../../components/CtaBand.astro';
 import Icon from '../../components/Icon.astro';
+import CallNumbers from '../../components/CallNumbers.astro';
 import { destinations, regionLabels, type Destination } from '../../data/destinations';
 import { destinationLandmark } from '../../data/landmarks';
 import { galleryItems, photoByFile } from '../../data/gallery';
-import { business, whatsappLink } from '../../config/site';
+import { whatsappLink } from '../../config/site';
 import { itineraries, nightsDays } from '../../data/itineraries';
 
 export function getStaticPaths() {
@@ -73,10 +74,7 @@ const plans = itineraries.filter((it) => it.destinations?.includes(d.slug));
         <Icon name="whatsapp" />
         Plan this trip
       </a>
-      <a class="btn btn--on-night" href={`tel:${business.phones[0].tel}`}>
-        <Icon name="phone" />
-        Call {business.phones[0].display}
-      </a>
+      <CallNumbers class="btn btn--on-night" label="Call" />
     </div>
     <figure slot="aside" class="hero-photo" data-region={d.region} data-tilt>
       <div class:list={['hero-photo-frame', { 'is-fallback': !photo }]}>
