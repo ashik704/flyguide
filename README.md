@@ -221,12 +221,12 @@ Files in `/_astro/` have content hashes in their names, so they are cached for a
 - `npm run icons`: regenerates the favicons and app icons from `public/favicon.svg`.
 - `src/assets/brand/hero-plane.jpg` is a still picture of the 3D hero scene. Recapture it if the scene's look changes.
 
-## Flight fare search
+## Trip form ("Get a fare or a holiday plan")
 
-The trip form ("Get a fare or a holiday plan") has **Search fares** for flight tickets. It opens `/flights/`, which lists flights for any route, cheapest first, each as a fare range with **WhatsApp to book** and **Call to book**. Fly Guide books by phone; there is no online payment.
+`src/components/TripEnquiry.astro`, on the home page and other pages. Visitors fill in their trip and press **Send on WhatsApp** (or **Send by email**): WhatsApp opens with the details typed out to Fly Guide's number.
 
-- **Airports:** `public/data/airports.json`, about 4,000 airports with passenger flights from [OurAirports](https://ourairports.com/data/) (public domain). Suggestions as you type, with local names (Kozhikode, Cochin, Trivandrum…) and Kerala, Gulf and other common airports first (`src/scripts/airport-picker.ts`).
-- **Fares:** `functions/api/flights.ts`, a free Cloudflare Pages Function that asks Google Flights through [SerpApi](https://serpapi.com/google-flights-api). The key is a Cloudflare secret, **`SERPAPI_KEY`** (Pages project > Settings > Variables and secrets, for Production and Preview). It is never in the code.
-- **Searches:** each new search uses one SerpApi search (free plan: 250 a month). The same search is answered from Cloudflare's cache for 6 hours at no cost. When the searches run out, or anything fails, the page shows "Let us find the best fare for you" with WhatsApp and Call buttons. More searches: upgrade the SerpApi plan; nothing in the code changes.
-- **Fare range:** the Google fare rounded down, up to 6% more (at least ₹500), set by `RANGE` in `src/pages/flights.astro`.
-- `/flights/` is not indexed by search engines.
+- **Flight ticket:** One way / Round trip, and From / To with suggestions from every airport with passenger flights. That is about 4,000 airports in `public/data/airports.json`, from [OurAirports](https://ourairports.com/data/) (public domain), searched by `src/scripts/airport-picker.ts`. Local names work (Kozhikode, Cochin, Trivandrum, Bombay…), and Kerala, Gulf and other common airports come first.
+- **Holiday package:** To suggests the holiday destinations instead; the return date is optional.
+- **Calendar:** flatpickr (MIT), loaded after the page is ready (`src/scripts/trip-calendar.ts`). Past dates cannot be picked; on a round trip the return calendar opens next and the days between are shaded.
+- **WhatsApp number** of the visitor: optional.
+- **Email alert:** each enquiry is also emailed to Fly Guide by `functions/api/lead.ts` (a free Cloudflare Pages Function), in case the visitor never presses Send in WhatsApp. It needs a free [Resend](https://resend.com) account with flyguide.in verified, and the Cloudflare secret **`RESEND_API_KEY`** (Pages project > Settings > Variables and secrets). Optional: `LEAD_TO` (default flyguidetours@gmail.com) and `LEAD_FROM`. Without the key nothing is sent and the form works as before. For local testing with `wrangler pages dev dist`, put secrets in `.dev.vars` (never committed).

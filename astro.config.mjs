@@ -23,7 +23,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       // the credits page is for licence credits only, so it stays out of search results
-      filter: (page) => !page.includes('/404') && !page.includes('/credits') && !page.includes('/flights'),
+      filter: (page) => !page.includes('/404') && !page.includes('/credits'),
       changefreq: 'monthly',
       lastmod: new Date(),
     }),

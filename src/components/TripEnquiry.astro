@@ -9,8 +9,6 @@ interface Props {
   headingLevel?: 'h2' | 'h3';
   defaultTo?: string;
   defaultTrip?: 'flight' | 'holiday';
-  /** Fill the form from the address (?from=COK&to=DXB&date=…), on the flight results page */
-  prefill?: boolean;
 }
 
 const {
@@ -19,7 +17,6 @@ const {
   headingLevel = 'h2',
   defaultTo = '',
   defaultTrip = 'flight',
-  prefill = false,
 } = Astro.props;
 const Heading = headingLevel;
 const uid = id;
@@ -37,7 +34,6 @@ const holidayPlaces = destinations.map((d) => d.name);
   data-enquiry
   data-wa={business.whatsapp}
   data-email={business.email}
-  data-prefill={prefill ? '' : undefined}
   novalidate
 >
   <div class="pass-main">
@@ -57,6 +53,17 @@ const holidayPlaces = destinations.map((d) => d.name);
     </div>
 
     <div class="fields">
+      <fieldset class="way" data-way-wrap>
+        <legend class="visually-hidden">One way or round trip</legend>
+        <label>
+          <input type="radio" name={`${uid}-way`} value="oneway" checked data-way />
+          <span>One way</span>
+        </label>
+        <label>
+          <input type="radio" name={`${uid}-way`} value="return" data-way />
+          <span>Round trip</span>
+        </label>
+      </fieldset>
       <div class="field field-from">
         <label for={`${uid}-from`}>From</label>
         <input id={`${uid}-from`} value="Kochi (COK)" placeholder="City or airport" autocomplete="off" required data-from />
@@ -81,16 +88,78 @@ const holidayPlaces = destinations.map((d) => d.name);
         <input id={`${uid}-depart`} type="date" required data-depart />
       </div>
       <div class="field field-return">
-        <label for={`${uid}-return`}>Return date <span class="opt">(optional)</span></label>
+        <label for={`${uid}-return`}>Return date <span class="opt" data-return-opt>(optional)</span></label>
         <input id={`${uid}-return`} type="date" data-return />
       </div>
-      <div class="field field-small">
-        <label for={`${uid}-pax`}>Travellers</label>
-        <input id={`${uid}-pax`} type="number" min="1" max="200" value="1" inputmode="numeric" required data-pax />
+      <div class="field field-small" data-pax-wrap>
+        <span class="field-label" id={`${uid}-pax-label`}>Passengers <span data-cabin-label>&amp; class</span></span>
+        <button
+          class="pax-btn"
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          aria-controls={`${uid}-pax-pop`}
+          aria-labelledby={`${uid}-pax-label ${uid}-pax-text`}
+          data-pax-btn
+        >
+          <span id={`${uid}-pax-text`} data-pax-text>1 adult, Economy</span>
+          <Icon name="group" size={18} />
+        </button>
+        <div class="pax-pop" id={`${uid}-pax-pop`} role="dialog" aria-label="Passengers and class" hidden data-pax-pop>
+          {
+            [
+              ['adults', 'Adults', '12 years and over'],
+              ['children', 'Children', '2 to 11 years'],
+              ['infants', 'Infants', 'Under 2, on an adult’s lap'],
+            ].map(([key, title, note]) => (
+              <div class="pax-row">
+                <div>
+                  <p class="pax-title">{title}</p>
+                  <p class="pax-note">{note}</p>
+                </div>
+                <div class="stepper">
+                  <button type="button" aria-label={`Fewer ${title.toLowerCase()}`} data-step={key} data-by="-1">
+                    −
+                  </button>
+                  <output aria-live="polite" aria-label={title} data-count={key}>
+                    {key === 'adults' ? 1 : 0}
+                  </output>
+                  <button type="button" aria-label={`More ${title.toLowerCase()}`} data-step={key} data-by="1">
+                    +
+                  </button>
+                </div>
+              </div>
+            ))
+          }
+          <fieldset class="cabin" data-cabin-wrap>
+            <legend>Class</legend>
+            {
+              ['Economy', 'Premium economy', 'Business', 'First'].map((c, i) => (
+                <label>
+                  <input type="radio" name={`${uid}-cabin`} value={c} checked={i === 0} data-cabin />
+                  <span>{c}</span>
+                </label>
+              ))
+            }
+          </fieldset>
+          <p class="pax-hint">Up to 9 passengers. For a bigger group, add the number in “Anything else”.</p>
+          <button type="button" class="btn pax-done" data-pax-done>Done</button>
+        </div>
       </div>
       <div class="field field-name">
-        <label for={`${uid}-name`}>Your name</label>
-        <input id={`${uid}-name`} autocomplete="name" required data-name />
+        <label for={`${uid}-name`}>Your name <span class="opt">(optional)</span></label>
+        <input id={`${uid}-name`} autocomplete="name" data-name />
+      </div>
+      <div class="field field-phone">
+        <label for={`${uid}-phone`}>WhatsApp number <span class="opt">(optional)</span></label>
+        <input
+          id={`${uid}-phone`}
+          type="tel"
+          inputmode="tel"
+          autocomplete="tel"
+          placeholder="We'll send you the best fare"
+          data-phone
+        />
       </div>
       <div class="field field-wide">
         <label for={`${uid}-notes`}>Anything else? <span class="opt">(optional)</span></label>
@@ -107,20 +176,14 @@ const holidayPlaces = destinations.map((d) => d.name);
       <Icon name="plane" size={22} class="stub-plane" />
       <span class="stub-code" data-stub-to>{defaultTo ? defaultTo.slice(0, 3).toUpperCase() : '???'}</span>
     </div>
-    <p class="stub-meta"><span data-stub-date>Pick a date</span>, <span data-stub-pax>1 traveller</span></p>
-    <button class="btn stub-btn" type="button" data-search-btn>
-      <Icon name="plane" />
-      Search fares
-    </button>
+    <p class="stub-meta"><span data-stub-date>Pick a date</span>, <span data-stub-pax>1 adult</span></p>
     <button class="btn stub-btn" type="submit" data-wa-btn>
       <Icon name="whatsapp" />
       Send on WhatsApp
     </button>
     <button class="stub-alt" type="button" data-email-btn>Send by email instead</button>
     <p class="stub-note">
-      <span data-note-flight>See fares from many airlines, then book with us.</span>
-      <span data-note-holiday>We reply with fares and options.</span>{' '}
-      Prefer to talk? Call <a href={`tel:${business.phones[0].tel}`}>{business.phones[0].display}</a>.</p>
+      We reply with fares and options. Prefer to talk? Call <a href={`tel:${business.phones[0].tel}`}>{business.phones[0].display}</a>.</p>
   </div>
 
   <datalist id={`${uid}-places`}>
@@ -232,10 +295,239 @@ const holidayPlaces = destinations.map((d) => d.name);
 
   .fields {
     grid-template-areas:
+      'way way way'
       'from swap to'
       'depart . return'
       'pax . name'
-      'notes notes notes';
+      'phone . notes';
+  }
+
+  .way {
+    grid-area: way;
+    display: flex;
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .way label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9375rem;
+    font-weight: 650;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .way input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--navy);
+  }
+
+  .field-phone {
+    grid-area: phone;
+  }
+
+  /* Passengers & class: a button that opens a small panel with steppers and the cabin class */
+  .field-small {
+    position: relative;
+  }
+
+  .field-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .pax-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 50px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 550;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .pax-btn:hover {
+    border-color: var(--line-strong);
+  }
+
+  .pax-btn[aria-expanded='true'],
+  .pax-btn:focus-visible {
+    border-color: var(--navy);
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(var(--navy-rgb) / 0.14);
+  }
+
+  .pax-btn :global(svg) {
+    flex: none;
+    color: var(--navy);
+  }
+
+  .pax-pop {
+    position: absolute;
+    z-index: 25;
+    top: calc(100% + 6px);
+    left: 0;
+    width: min(340px, calc(100vw - 40px));
+    display: grid;
+    gap: 4px;
+    padding: 14px 16px 16px;
+    border-radius: 14px;
+    background: var(--paper);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 24px 48px -16px rgb(var(--night-rgb) / 0.4);
+  }
+
+  .pax-pop[hidden] {
+    display: none;
+  }
+
+  .pax-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .pax-title {
+    font-weight: 650;
+    color: var(--ink);
+  }
+
+  .pax-note {
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .stepper button {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid var(--navy);
+    border-radius: 50%;
+    background: var(--paper);
+    color: var(--navy);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .stepper button:disabled {
+    border-color: var(--line);
+    color: var(--line-strong);
+    cursor: default;
+  }
+
+  .stepper output {
+    min-width: 1.5ch;
+    text-align: center;
+    font-weight: 700;
+    font-size: 1.0625rem;
+    color: var(--ink);
+  }
+
+  .cabin {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .cabin legend {
+    margin-bottom: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .cabin label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .cabin input {
+    position: absolute;
+    opacity: 0;
+    inset: 0;
+    margin: 0;
+  }
+
+  .cabin span {
+    display: inline-block;
+    padding: 7px 12px;
+    border: 1.5px solid var(--line);
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .cabin input:checked + span {
+    border-color: var(--navy);
+    background: var(--navy);
+    color: #fff;
+  }
+
+  .cabin input:focus-visible + span {
+    outline: 3px solid var(--orange);
+    outline-offset: 2px;
+  }
+
+  .pass.is-holiday .cabin,
+  .pass.is-holiday [data-cabin-label] {
+    display: none;
+  }
+
+  .pax-hint {
+    margin-top: 10px;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .pax-done {
+    margin-top: 10px;
+    width: 100%;
+  }
+
+  /* One way: no return date. Holiday: no one way / round trip choice (the return date stays optional). */
+  .pass.is-oneway:not(.is-holiday) .field-return {
+    visibility: hidden;
+  }
+
+  .pass.is-holiday .way {
+    display: none;
+  }
+
+  .pass:not(.is-holiday) [data-return-opt] {
+    display: none;
   }
 
   .field-from {
@@ -284,6 +576,32 @@ const holidayPlaces = destinations.map((d) => d.name);
     font-weight: 550;
     color: var(--ink);
     transition: border-color 0.2s ease;
+  }
+
+  /* the calendar's date boxes are added by script, so they need the same look given globally */
+  .pass :global(input.form-control.input) {
+    width: 100%;
+    min-height: 50px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 550;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .pass :global(input.form-control.input:focus),
+  .pass :global(input.form-control.input.active) {
+    border-color: var(--navy);
+    outline: none;
+    box-shadow: 0 0 0 3px rgb(var(--navy-rgb) / 0.14);
+  }
+
+  .pass :global(input.form-control.input[aria-invalid='true']) {
+    border-color: #c0362c;
   }
 
   input:not([type='radio']):hover {
@@ -387,17 +705,42 @@ const holidayPlaces = destinations.map((d) => d.name);
     width: 100%;
   }
 
-  /* Flight ticket: "Search fares" first, WhatsApp as the plainer second choice. Holiday: WhatsApp only. */
-  .pass:not(.is-holiday) [data-wa-btn] {
-    --btn-bg: transparent;
-    --btn-fg: #fff;
-    --btn-border: rgb(var(--on-night-rgb) / 0.45);
+  /* Calendar (flatpickr) in the site's colours. It is added to the page body, so the rules are global. */
+  :global(.flatpickr-calendar) {
+    border-radius: 14px;
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 24px 48px -16px rgb(var(--night-rgb) / 0.4);
+    font-family: var(--font-body);
   }
 
-  .pass.is-holiday [data-search-btn],
-  .pass.is-holiday [data-note-flight],
-  .pass:not(.is-holiday) [data-note-holiday] {
-    display: none;
+  :global(.flatpickr-months .flatpickr-month),
+  :global(.flatpickr-current-month) {
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  :global(.flatpickr-day.selected),
+  :global(.flatpickr-day.selected:hover),
+  :global(.flatpickr-day.range-start) {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #fff;
+  }
+
+  :global(.flatpickr-day.in-trip) {
+    background: rgb(var(--navy-rgb) / 0.1);
+    border-color: transparent;
+    border-radius: 0;
+  }
+
+  :global(.flatpickr-day.today) {
+    border-color: var(--orange);
+  }
+
+  :global(.flatpickr-day:hover) {
+    background: var(--cloud);
+    border-color: var(--cloud);
   }
 
   /* Airport suggestions under the From / To boxes (built by src/scripts/airport-picker.ts) */
@@ -517,13 +860,18 @@ const holidayPlaces = destinations.map((d) => d.name);
     .fields {
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas:
+        'way way'
         'from swap'
         'to to'
         'depart depart'
         'return return'
         'pax pax'
         'name name'
+        'phone phone'
         'notes notes';
+    }
+    .pass.is-oneway:not(.is-holiday) .field-return {
+      display: none;
     }
     .swap {
       transform: rotate(90deg);
@@ -543,6 +891,8 @@ const holidayPlaces = destinations.map((d) => d.name);
 
 <script>
   import { attachPicker, codeOf as airportCode, find, label, loadAirports } from '../scripts/airport-picker';
+  import { attachCalendar } from '../scripts/trip-calendar';
+  import { sendLead } from '../scripts/lead';
 
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -571,8 +921,61 @@ const holidayPlaces = destinations.map((d) => d.name);
     const to = $<HTMLInputElement>('[data-to]');
     const depart = $<HTMLInputElement>('[data-depart]');
     const ret = $<HTMLInputElement>('[data-return]');
-    const pax = $<HTMLInputElement>('[data-pax]');
+    // Passengers & class (airline rules: at least 1 adult, no more infants than adults, 9 at most)
+    const people = { adults: 1, children: 0, infants: 0 };
+    const MAX_PAX = 9;
+    const paxBtn = $<HTMLButtonElement>('[data-pax-btn]');
+    const paxPop = $<HTMLElement>('[data-pax-pop]');
+    const cabin = () => (form.querySelector('[data-cabin]:checked') as HTMLInputElement | null)?.value ?? 'Economy';
+    const count = (n: number, one: string, many: string) => (n ? `${n} ${n === 1 ? one : many}` : '');
+    const peopleText = () =>
+      [count(people.adults, 'adult', 'adults'), count(people.children, 'child', 'children'), count(people.infants, 'infant', 'infants')]
+        .filter(Boolean)
+        .join(', ');
+    const drawPeople = () => {
+      (Object.keys(people) as (keyof typeof people)[]).forEach((k) => {
+        $<HTMLElement>(`[data-count="${k}"]`).textContent = String(people[k]);
+      });
+      const seats = people.adults + people.children;
+      form.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => {
+        const k = b.dataset.step as keyof typeof people;
+        const up = b.dataset.by === '1';
+        b.disabled = up
+          ? (k === 'infants' ? people.infants >= people.adults : false) || seats + people.infants >= MAX_PAX
+          : people[k] <= (k === 'adults' ? 1 : 0);
+      });
+      $<HTMLElement>('[data-pax-text]').textContent = isHoliday() ? peopleText() : `${peopleText()}, ${cabin()}`;
+      sync();
+    };
+    form.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const k = b.dataset.step as keyof typeof people;
+        people[k] = Math.max(0, people[k] + Number(b.dataset.by));
+        if (people.infants > people.adults) people.infants = people.adults;
+        drawPeople();
+      }),
+    );
+    form.querySelectorAll('[data-cabin]').forEach((r) => r.addEventListener('change', drawPeople));
+    const openPax = (open: boolean) => {
+      paxPop.hidden = !open;
+      paxBtn.setAttribute('aria-expanded', String(open));
+    };
+    paxBtn.addEventListener('click', () => openPax(paxPop.hasAttribute('hidden')));
+    $<HTMLButtonElement>('[data-pax-done]').addEventListener('click', () => {
+      openPax(false);
+      paxBtn.focus();
+    });
+    paxPop.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        openPax(false);
+        paxBtn.focus();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (!paxPop.hidden && !$<HTMLElement>('[data-pax-wrap]').contains(e.target as Node)) openPax(false);
+    });
     const name = $<HTMLInputElement>('[data-name]');
+    const phone = $<HTMLInputElement>('[data-phone]');
     const notes = $<HTMLInputElement>('[data-notes]');
     const error = $<HTMLElement>('[data-error]');
     const stubFrom = $<HTMLElement>('[data-stub-from]');
@@ -599,18 +1002,36 @@ const holidayPlaces = destinations.map((d) => d.name);
     attachPicker(from, { enabled: () => true, onPick: () => sync() });
     attachPicker(to, { enabled: () => !isHoliday(), onPick: () => sync() });
 
+    // One way or round trip (flight tickets only)
+    const isRound = () => (form.querySelector('[data-way]:checked') as HTMLInputElement | null)?.value === 'return';
+    const needsReturn = () => !isHoliday() && isRound();
+    const calendar = attachCalendar(depart, ret, {
+      needsReturn,
+      onChange: () => {
+        [depart, ret].forEach((i) => calendar.visible(i).removeAttribute('aria-invalid'));
+        sync();
+      },
+    });
+    const setWay = () => {
+      form.classList.toggle('is-oneway', !isRound());
+      if (!isRound() && !isHoliday()) calendar.clearReturn().then(() => sync());
+    };
+    form.querySelectorAll('[data-way]').forEach((r) => r.addEventListener('change', setWay));
+    setWay();
+
     const sync = () => {
       stubFrom.textContent = codeOf(from.value);
       stubTo.textContent = codeOf(to.value);
       stubDate.textContent = depart.value ? pretty(depart.value) + (ret.value ? ` to ${pretty(ret.value)}` : '') : 'Pick a date';
-      const n = Math.max(1, parseInt(pax.value, 10) || 1);
-      stubPax.textContent = `${n} traveller${n === 1 ? '' : 's'}`;
+      stubPax.textContent = peopleText();
       ret.min = depart.value || today;
     };
 
     form.addEventListener('input', (e) => {
       const target = e.target as HTMLInputElement;
       if (target.getAttribute('aria-invalid') === 'true' && target.value) target.removeAttribute('aria-invalid');
+      // the message goes once nothing is marked wrong any more
+      if (!form.querySelector('[aria-invalid="true"]')) error.hidden = true;
       sync();
     });
 
@@ -619,33 +1040,25 @@ const holidayPlaces = destinations.map((d) => d.name);
       sync();
     });
 
-    /** "search" checks what the fare search needs; "send" (WhatsApp / email) also needs a name */
-    const validate = (kind: 'send' | 'search' = 'send', codes?: { from: string | null; to: string | null }) => {
+    const validate = () => {
       const problems: { input: HTMLInputElement; message: string }[] = [];
       form.querySelectorAll<HTMLInputElement>('input').forEach((i) => i.removeAttribute('aria-invalid'));
       if (!from.value.trim()) problems.push({ input: from, message: 'Enter where you are travelling from.' });
-      else if (codes && !codes.from)
-        problems.push({ input: from, message: 'Choose the airport you fly from from the suggestions.' });
       if (!to.value.trim()) problems.push({ input: to, message: 'Enter where you want to go.' });
-      else if (codes && !codes.to) problems.push({ input: to, message: 'Choose the airport you fly to from the suggestions.' });
-      else if (codes && codes.from === codes.to)
-        problems.push({ input: to, message: 'Choose a different airport to fly to.' });
       if (!depart.value) problems.push({ input: depart, message: 'Choose a departure date.' });
       else if (depart.value < today) problems.push({ input: depart, message: 'Choose a departure date from today onwards.' });
-      if (ret.value && depart.value && ret.value < depart.value)
+      if (needsReturn() && !ret.value) problems.push({ input: ret, message: 'Choose a return date, or pick One way.' });
+      else if (ret.value && depart.value && ret.value < depart.value)
         problems.push({ input: ret, message: 'The return date must be on or after the departure date.' });
-      const n = parseInt(pax.value, 10);
-      if (!n || n < 1) problems.push({ input: pax, message: 'Enter the number of travellers (at least 1).' });
-      else if (kind === 'search' && n > 9)
-        problems.push({ input: pax, message: 'For more than 9 travellers, send your trip on WhatsApp for a group fare.' });
-      if (kind === 'send' && !name.value.trim())
-        problems.push({ input: name, message: 'Enter your name so we know who to reply to.' });
+      const digits = phone.value.replace(/\D/g, '');
+      if (phone.value.trim() && (digits.length < 8 || digits.length > 15))
+        problems.push({ input: phone, message: 'Enter a valid WhatsApp number, or leave it empty.' });
 
       if (problems.length) {
-        problems.forEach((p) => p.input.setAttribute('aria-invalid', 'true'));
+        problems.forEach((p) => calendar.visible(p.input).setAttribute('aria-invalid', 'true'));
         error.textContent = problems[0].message;
         error.hidden = false;
-        problems[0].input.focus();
+        calendar.visible(problems[0].input).focus();
         return false;
       }
       error.hidden = true;
@@ -653,7 +1066,7 @@ const holidayPlaces = destinations.map((d) => d.name);
     };
 
     const message = () => {
-      const trip = (form.querySelector('[data-trip]:checked') as HTMLInputElement | null)?.value ?? 'Flight ticket';
+      const trip = isHoliday() ? 'Holiday package' : isRound() ? 'Flight ticket, round trip' : 'Flight ticket, one way';
       const lines = [
         `Hi Fly Guide, I would like a quote.`,
         ``,
@@ -661,59 +1074,81 @@ const holidayPlaces = destinations.map((d) => d.name);
         `From: ${from.value.trim()}`,
         `To: ${to.value.trim()}`,
         `Departure: ${pretty(depart.value)}`,
-        `Return: ${ret.value ? pretty(ret.value) : 'One way / not decided'}`,
-        `Travellers: ${parseInt(pax.value, 10) || 1}`,
-        `Name: ${name.value.trim()}`,
       ];
+      if (ret.value && (isHoliday() || isRound()))
+        lines.push(isHoliday() ? `Return: ${pretty(ret.value)}` : `Return: ${to.value.trim()} to ${from.value.trim()}, ${pretty(ret.value)}`);
+      else lines.push(`Return: ${isHoliday() ? 'Not decided' : 'One way'}`);
+      lines.push(`Passengers: ${peopleText()}`);
+      if (!isHoliday()) lines.push(`Class: ${cabin()}`);
+      if (name.value.trim()) lines.push(`Name: ${name.value.trim()}`);
+      if (phone.value.trim()) lines.push(`WhatsApp: ${phone.value.trim()}`);
       if (notes.value.trim()) lines.push(`Notes: ${notes.value.trim()}`);
       return lines.join('\n');
     };
 
-    form.addEventListener('submit', (e) => {
+    // Fly Guide also gets the enquiry by email, in case the visitor never presses Send in WhatsApp
+    const alertFlyGuide = () =>
+      sendLead({
+        trip: isHoliday() ? 'Holiday package' : isRound() ? 'Flight ticket, round trip' : 'Flight ticket, one way',
+        from: from.value.trim(),
+        to: to.value.trim(),
+        date: depart.value,
+        ret: isHoliday() || isRound() ? ret.value : '',
+        adults: people.adults,
+        children: people.children,
+        infants: people.infants,
+        cabin: isHoliday() ? '' : cabin(),
+        name: name.value.trim(),
+        phone: phone.value.trim(),
+        notes: notes.value.trim(),
+        page: location.pathname,
+      });
+
+    /** Flight tickets: From and To must be real airports. A known city or code typed without picking a
+     *  suggestion ("doha", "COK") is turned into the airport; anything else asks to choose from the list. */
+    const checkAirports = async () => {
+      if (isHoliday()) return true;
+      const list = await loadAirports();
+      if (!list.length) return true; // the list could not load: accept what was typed
+      for (const [input, what] of [
+        [from, 'from'],
+        [to, 'to'],
+      ] as const) {
+        if (!input.value.trim()) continue;
+        const code = airportCode(input.value, list);
+        const a = code ? find(list, code) : null;
+        if (a) input.value = label(a);
+        else {
+          input.setAttribute('aria-invalid', 'true');
+          error.textContent = `Choose the airport you fly ${what} from the suggestions as you type.`;
+          error.hidden = false;
+          input.focus();
+          return false;
+        }
+      }
+      sync();
+      return true;
+    };
+
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (!validate()) return;
+      if (!(await checkAirports()) || !validate()) return;
+      alertFlyGuide();
       const url = `https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(message())}`;
       const win = window.open(url, '_blank');
       if (win) win.opener = null;
       else window.location.href = url;
     });
 
-    // Search fares: open the results page for these airports, dates and travellers
-    $<HTMLButtonElement>('[data-search-btn]').addEventListener('click', async () => {
-      const list = await loadAirports();
-      const codes = { from: airportCode(from.value, list), to: airportCode(to.value, list) };
-      if (!validate('search', codes)) return;
-      const q = new URLSearchParams({ from: codes.from!, to: codes.to!, date: depart.value });
-      if (ret.value) q.set('return', ret.value);
-      q.set('adults', String(parseInt(pax.value, 10) || 1));
-      window.location.href = `/flights/?${q}`;
-    });
-
-    // On the results page: fill the form with the search being shown
-    if (form.dataset.prefill !== undefined) {
-      const q = new URLSearchParams(window.location.search);
-      const f = (q.get('from') || '').toUpperCase();
-      const t = (q.get('to') || '').toUpperCase();
-      if (q.get('date')) depart.value = q.get('date')!;
-      if (q.get('return')) ret.value = q.get('return')!;
-      if (q.get('adults')) pax.value = q.get('adults')!;
-      if (f || t) {
-        loadAirports().then((list) => {
-          const a = find(list, f);
-          const b = find(list, t);
-          if (a) from.value = label(a);
-          if (b) to.value = label(b);
-          sync();
-        });
-      }
-    }
-
-    $<HTMLButtonElement>('[data-email-btn]').addEventListener('click', () => {
-      if (!validate()) return;
+    $<HTMLButtonElement>('[data-email-btn]').addEventListener('click', async () => {
+      if (!(await checkAirports()) || !validate()) return;
+      alertFlyGuide();
       const subject = `Trip enquiry: ${from.value.trim()} to ${to.value.trim()}`;
       window.location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message())}`;
     });
 
-    sync();
+    // class is only asked for flights
+    form.querySelectorAll('[data-trip]').forEach((r) => r.addEventListener('change', drawPeople));
+    drawPeople();
   });
 </script>

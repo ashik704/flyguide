@@ -11,7 +11,8 @@ export function loadAirports() {
     .then((r) => r.json() as Promise<Airport[]>)
     .then((list) => {
       list.forEach((a) => {
-        if (CITY[a[0]]) a[1] = CITY[a[0]];
+        // "Paris (Roissy-en-France, Val-d'Oise)" → "Paris", "Muscat/Seeb" → "Muscat"
+        a[1] = CITY[a[0]] ?? a[1].replace(/\s*\(.*\)\s*$/, '').replace(/\/.*$/, '').trim();
       });
       return list;
     })
@@ -23,17 +24,26 @@ export function loadAirports() {
 }
 
 /** Names people here use for a city, when the data uses another */
-const CITY: Record<string, string> = { CCJ: 'Kozhikode', IXE: 'Mangaluru', DEL: 'Delhi' };
+const CITY: Record<string, string> = {
+  CCJ: 'Kozhikode', IXE: 'Mangaluru', DEL: 'Delhi', GOI: 'Goa (Dabolim)', GOX: 'Goa (Mopa)', KUL: 'Kuala Lumpur',
+  DPS: 'Bali (Denpasar)', MLE: 'Malé', DMM: 'Dammam', BAH: 'Bahrain', KWI: 'Kuwait', MCT: 'Muscat', NRT: 'Tokyo',
+  SYD: 'Sydney', WSI: 'Western Sydney', DWC: 'Dubai (Al Maktoum)', SAW: 'Istanbul (Sabiha Gökçen)',
+};
 const ALIASES: Record<string, string> = {
   kozhikode: 'CCJ', calicut: 'CCJ', cochin: 'COK', ernakulam: 'COK', kochi: 'COK', trivandrum: 'TRV',
   kannur: 'CNN', bombay: 'BOM', madras: 'MAA', bangalore: 'BLR', bengaluru: 'BLR', calcutta: 'CCU',
   kolkata: 'CCU', delhi: 'DEL', mangalore: 'IXE', mangaluru: 'IXE', coimbatore: 'CJB', madurai: 'IXM',
-  goa: 'GOI', mecca: 'JED', makkah: 'JED', medina: 'MED', madinah: 'MED',
+  goa: 'GOI', mopa: 'GOX', mecca: 'JED', makkah: 'JED', medina: 'MED', madinah: 'MED', bali: 'DPS',
+  denpasar: 'DPS', maldives: 'MLE', male: 'MLE', 'kuala lumpur': 'KUL', kl: 'KUL', 'sri lanka': 'CMB',
+  nepal: 'KTM', manama: 'BAH',
 };
+
+/** "Malé" matches "male", "São Paulo" matches "sao paulo" */
+const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** Where Fly Guide's travellers fly most: these come first when names match equally well ("dub" → Dubai) */
 const POPULAR = new Set(
-  'COK TRV CCJ CNN CJB IXE BLR MAA BOM DEL HYD GOI CCU AMD PNQ JAI VNS SXR IXZ AGX DXB AUH SHJ DWC DOH MCT KWI BAH RUH JED DMM MED SLL SIN KUL BKK HKT DPS MLE CMB KTM DAD SGN HAN IST CAI LHR CDG FRA ZRH'.split(
+  'COK TRV CCJ CNN CJB IXE BLR MAA BOM DEL HYD GOI GOX CCU AMD PNQ JAI VNS SXR IXZ AGX DXB AUH SHJ DWC DOH MCT KWI BAH RUH JED DMM MED SLL SIN KUL BKK HKT DPS MLE CMB KTM DAD SGN HAN IST CAI LHR CDG FRA ZRH SYD MEL JFK YYZ NRT HND'.split(
     ' ',
   ),
 );
@@ -58,7 +68,7 @@ export function find(list: Airport[], code: string) {
 }
 
 function rank(list: Airport[], q: string): Airport[] {
-  const s = q.trim().toLowerCase();
+  const s = plain(q.trim());
   if (!s) return [];
   const alias = Object.entries(ALIASES)
     .filter(([k]) => k.startsWith(s))
@@ -66,9 +76,9 @@ function rank(list: Airport[], q: string): Airport[] {
   const scored: [number, Airport][] = [];
   for (const a of list) {
     const code = a[0].toLowerCase();
-    const city = a[1].toLowerCase();
-    const name = a[2].toLowerCase();
-    const country = a[3].toLowerCase();
+    const city = plain(a[1]);
+    const name = plain(a[2]);
+    const country = plain(a[3]);
     let score = -1;
     // an exact code ("dub") ranks with city names, so Dubai can still come before Dublin
     if (alias.includes(a[0])) score = 1;
