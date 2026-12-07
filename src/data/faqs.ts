@@ -5,7 +5,7 @@ const [ajmal, siyad] = business.phones;
 export const generalFaqs = [
   {
     q: 'How do I book a flight ticket with Fly Guide Travel and Tours?',
-    a: `Send your route, travel dates and number of travellers on WhatsApp to ${ajmal.display}, call ${ajmal.display} or ${siyad.display}, or visit our office in Pazhayannur, Thrissur. We share fare options, and once you choose one we book it and send you the e-ticket.`,
+    a: `Send your route, travel dates and number of travellers on WhatsApp, call ${ajmal.display} or ${siyad.display}, or visit our office in Pazhayannur, Thrissur. We share fare options, and once you choose one we book it and send you the e-ticket.`,
   },
   {
     q: 'Where is the Fly Guide Travel and Tours office?',
@@ -29,6 +29,6 @@ export const generalFaqs = [
   },
   {
     q: 'How can I contact Fly Guide Travel and Tours?',
-    a: `Call Ajmal on ${ajmal.display} or Siyad on ${siyad.display}, send a WhatsApp message to ${ajmal.display}, or email ${business.email}.`,
+    a: `Call Ajmal on ${ajmal.display} or Siyad on ${siyad.display}, send us a WhatsApp message, or email ${business.email}.`,
   },
 ];

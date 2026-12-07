@@ -28,6 +28,11 @@ const CITY: Record<string, string> = {
   CCJ: 'Kozhikode', IXE: 'Mangaluru', DEL: 'Delhi', GOI: 'Goa (Dabolim)', GOX: 'Goa (Mopa)', KUL: 'Kuala Lumpur',
   DPS: 'Bali (Denpasar)', MLE: 'Malé', DMM: 'Dammam', BAH: 'Bahrain', KWI: 'Kuwait', MCT: 'Muscat', NRT: 'Tokyo',
   SYD: 'Sydney', WSI: 'Western Sydney', DWC: 'Dubai (Al Maktoum)', SAW: 'Istanbul (Sabiha Gökçen)',
+  MRU: 'Mauritius', SEZ: 'Seychelles (Mahé)',
+};
+/** Typing a region lists its main airports, in this order */
+const REGIONS: Record<string, string[]> = {
+  africa: 'JNB CAI NBO ADD LOS CPT CMN DAR ZNZ JRO EBB KGL ACC MRU SEZ DSS ALG TUN'.split(' '),
 };
 const ALIASES: Record<string, string> = {
   kozhikode: 'CCJ', calicut: 'CCJ', cochin: 'COK', ernakulam: 'COK', kochi: 'COK', trivandrum: 'TRV',
@@ -41,12 +46,16 @@ const ALIASES: Record<string, string> = {
 /** "Malé" matches "male", "São Paulo" matches "sao paulo" */
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Where Fly Guide's travellers fly most: these come first when names match equally well ("dub" → Dubai) */
-const POPULAR = new Set(
-  'COK TRV CCJ CNN CJB IXE BLR MAA BOM DEL HYD GOI GOX CCU AMD PNQ JAI VNS SXR IXZ AGX DXB AUH SHJ DWC DOH MCT KWI BAH RUH JED DMM MED SLL SIN KUL BKK HKT DPS MLE CMB KTM DAD SGN HAN IST CAI LHR CDG FRA ZRH SYD MEL JFK YYZ NRT HND'.split(
+/**
+ * Where Fly Guide's travellers fly most, and each country's main airports: these come first when
+ * names match equally well ("dub" → Dubai, "kenya" → Nairobi)
+ */
+const POPULAR = new Set([
+  ...'COK TRV CCJ CNN CJB IXE BLR MAA BOM DEL HYD GOI GOX CCU AMD PNQ JAI VNS SXR IXZ AGX DXB AUH SHJ DWC DOH MCT KWI BAH RUH JED DMM MED SLL SIN KUL BKK HKT DPS MLE CMB KTM DAD SGN HAN IST CAI LHR CDG FRA ZRH SYD MEL JFK YYZ NRT HND'.split(
     ' ',
   ),
-);
+  ...REGIONS.africa,
+]);
 
 export const label = (a: Airport) => `${a[1]} (${a[0]})`;
 
@@ -73,6 +82,9 @@ function rank(list: Airport[], q: string): Airport[] {
   const alias = Object.entries(ALIASES)
     .filter(([k]) => k.startsWith(s))
     .map(([, c]) => c);
+  const region = s.length >= 3 ? Object.entries(REGIONS).find(([k]) => k.startsWith(s))?.[1] ?? [] : [];
+  // a country word anywhere: "africa" → South Africa, "emirates" → United Arab Emirates
+  const countryWord = new RegExp(`(^|[\\s-])${s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
   const scored: [number, Airport][] = [];
   for (const a of list) {
     const code = a[0].toLowerCase();
@@ -80,13 +92,17 @@ function rank(list: Airport[], q: string): Airport[] {
     const name = plain(a[2]);
     const country = plain(a[3]);
     let score = -1;
+    let order = POPULAR.has(a[0]) ? 0 : 1 + a[4];
     // an exact code ("dub") ranks with city names, so Dubai can still come before Dublin
     if (alias.includes(a[0])) score = 1;
     else if (code === s || city.startsWith(s)) score = 2;
     else if (name.startsWith(s)) score = 3;
-    else if (s.length >= 3 && (city.includes(s) || name.includes(s))) score = 5;
-    else if (s.length >= 3 && country.startsWith(s)) score = 6;
-    if (score >= 0) scored.push([score * 4 + (POPULAR.has(a[0]) ? 0 : 1 + a[4]), a]);
+    else if (region.includes(a[0])) {
+      score = 4;
+      order = region.indexOf(a[0]);
+    } else if (s.length >= 3 && (city.includes(s) || name.includes(s))) score = 5;
+    else if (s.length >= 3 && countryWord.test(country)) score = 6;
+    if (score >= 0) scored.push([score * 100 + order, a]);
   }
   return scored.sort((x, y) => x[0] - y[0]).slice(0, 8).map(([, a]) => a);
 }
