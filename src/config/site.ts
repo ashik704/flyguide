@@ -51,8 +51,8 @@ export const business = {
 
   // Paste full URLs here. Empty links are hidden everywhere on the site.
   social: {
-    instagram: '',
-    whatsappChannel: '',
+    instagram: 'https://www.instagram.com/flyguide_travels/',
+    whatsappChannel: 'https://whatsapp.com/channel/0029VbBA97X7IUYZpRBJYM3U',
     facebook: '',
     youtube: '',
   },
