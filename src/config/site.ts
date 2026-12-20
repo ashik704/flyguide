@@ -58,7 +58,14 @@ export const business = {
   },
 
   languages: ['English', 'Malayalam'],
+
+  // Towns the agency serves. Used in the home page FAQ, the structured data (areaServed) and llms.txt.
+  serviceAreas: ['Pazhayannur', 'Thrissur', 'Palakkad', 'Pattambi', 'Ottapalam', 'Shoranur', 'Cherpulassery'],
 } as const;
+
+/** "A, B, C and D" */
+export const listAnd = (items: readonly string[]) =>
+  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 
 export const fullAddress = [
   `${business.address.floor}, ${business.address.building}`,

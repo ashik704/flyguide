@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { business, fullAddress } from '../config/site';
+import { business, fullAddress, listAnd } from '../config/site';
 import { destinations, regionLabels } from '../data/destinations';
 import { services } from '../data/services';
 import { generalFaqs } from '../data/faqs';
@@ -23,6 +23,7 @@ export const GET: APIRoute = ({ site }) => {
     `- Email: ${business.email}`,
     `- Founders: ${business.founders.map((f) => f.fullName).join(' and ')}`,
     `- Languages: ${business.languages.join(', ')}`,
+    `- Areas served: ${listAnd(business.serviceAreas)}, and all of Kerala (booking by WhatsApp or phone, no office visit needed)`,
     `- How to book: send route, dates and number of travellers on WhatsApp, call, email or visit the office.`,
     '',
     '## Services',

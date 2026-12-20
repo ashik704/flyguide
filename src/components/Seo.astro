@@ -68,6 +68,11 @@ const agency = {
   },
   hasMap: mapsUrl,
   areaServed: [
+    ...business.serviceAreas.map((name) => ({
+      '@type': 'City',
+      name,
+      containedInPlace: { '@type': 'State', name: 'Kerala' },
+    })),
     { '@type': 'State', name: 'Kerala' },
     { '@type': 'Country', name: 'India' },
   ],

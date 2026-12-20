@@ -1,6 +1,7 @@
-import { business, fullAddress } from '../config/site';
+import { business, fullAddress, listAnd } from '../config/site';
 
 const [ajmal, siyad] = business.phones;
+const areas = listAnd(business.serviceAreas);
 
 export const generalFaqs = [
   {
@@ -10,6 +11,14 @@ export const generalFaqs = [
   {
     q: 'Where is the Fly Guide Travel and Tours office?',
     a: `Our office is at ${fullAddress}, India.`,
+  },
+  {
+    q: 'Do you serve travellers in Palakkad, Pattambi, Ottapalam, Shoranur and Cherpulassery?',
+    a: `Yes. Our office is in Pazhayannur, Thrissur, and we book flights and holidays for travellers in ${areas}, and anywhere else in Kerala. You do not need to visit the office: send your plan on WhatsApp or call ${ajmal.display} or ${siyad.display}, and we share options and send the e-ticket to your phone.`,
+  },
+  {
+    q: 'Which airport should I fly from if I live in Palakkad or Thrissur district?',
+    a: 'Travellers from Thrissur and Palakkad districts usually fly from Kochi (COK), Kozhikode (CCJ) or Coimbatore (CJB). Tell us your town and travel dates, and we will check fares from the airports that suit you.',
   },
   {
     q: 'Which airports can you book flights from?',
